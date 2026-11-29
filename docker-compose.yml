@@ -1,0 +1,37 @@
+services:
+  postgres:
+    build: ./docker/postgres
+    image: rurallands-postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:-rurallands}
+      POSTGRES_USER: ${DB_USERNAME:-rurallands}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-rurallands}   # local dev only
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Local OIDC identity provider (dev only). See docs/security.md section 2.7.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set in .env}
+      KC_DEV_LANDOWNER_PASSWORD: ${KC_DEV_LANDOWNER_PASSWORD:?set in .env}
+      KC_DEV_OFFICER_PASSWORD: ${KC_DEV_OFFICER_PASSWORD:?set in .env}
+      KC_HTTP_PORT: 8081
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./docker/keycloak/rurallands-realm.json:/opt/keycloak/data/import/rurallands-realm.json:ro
+      - kcdata:/opt/keycloak/data
+
+volumes:
+  pgdata:
+  kcdata:

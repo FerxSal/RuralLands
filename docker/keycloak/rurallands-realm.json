@@ -1,0 +1,98 @@
+{
+  "realm": "rurallands",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "LANDOWNER", "description": "Registers and tracks own properties" },
+      { "name": "OFFICER", "description": "Reviews properties and makes the final decision" }
+    ]
+  },
+  "users": [
+    {
+      "username": "landowner@example.test",
+      "email": "landowner@example.test",
+      "firstName": "Dev",
+      "lastName": "Landowner",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${KC_DEV_LANDOWNER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["LANDOWNER"]
+    },
+    {
+      "username": "officer@example.test",
+      "email": "officer@example.test",
+      "firstName": "Dev",
+      "lastName": "Officer",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${KC_DEV_OFFICER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["OFFICER"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "rurallands-spa",
+      "name": "RuralLands Angular SPA",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*",
+        "access.token.lifespan": "900"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles-as-cognito-groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "cognito:groups",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "client-id-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "client_id",
+            "claim.value": "rurallands-spa",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "token-use-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "token_use",
+            "claim.value": "access",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}
