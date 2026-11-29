@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -6,6 +7,11 @@ import { Component, input, output } from '@angular/core';
   styleUrl: './header.scss',
 })
 export class Header {
+  protected readonly auth = inject(AuthService);
   readonly menuOpen = input(false);
   readonly menuToggle = output<void>();
+
+  protected signOut(): void {
+    void this.auth.logout();
+  }
 }

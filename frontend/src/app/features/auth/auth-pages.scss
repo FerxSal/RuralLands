@@ -1,0 +1,19 @@
+.status {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  margin: 12vh auto 0;
+  max-width: 28rem;
+  text-align: center;
+}
+
+.button {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: #fff;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  cursor: pointer;
+}

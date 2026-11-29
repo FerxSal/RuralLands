@@ -325,3 +325,58 @@ Still open at the end of step 5: the officer decision endpoint; audit logging of
 - Two accounts for one person bypass the conflict check; production DB role grants and trigger protection from superusers
   are deployment tasks. Authentication-failure audit logging is still missing. Frontend OIDC integration is not done.
 - V5 and V6 have not been applied to the development database; Flyway applies them on the next backend start.
+
+## Step 7: Angular sign-in (done)
+
+**Flow:** Authorization Code + PKCE (S256) against the IdP (Keycloak locally, Cognito in production), implemented with
+`angular-auth-oidc-client` 22.0.3 (pinned). Public client, no secret. Configuration lives in `frontend/src/environments`
+(`oidc.authority`, `clientId`, `scope`, `rolesClaim`); the production values are deployment-time placeholders. A build with them empty
+does not run unauthenticated: `main.ts` catches the configuration error and shows a start-up error message.
+
+| Concern | Implementation |
+|---|---|
+| Login | `authGuard` on the app shell sends anonymous users to the IdP and remembers the requested URL; `/auth/callback` completes the redirect and forwards there. Only in-app absolute paths are accepted as return URLs (no open redirect). |
+| Token storage | **Memory only.** `SplitTokenStorage` keeps tokens and user data in memory and writes only the redirect-surviving login values (PKCE verifier, state, nonce, the IdP endpoint URLs) to `sessionStorage`. A page reload starts a new sign-in, which is silent while the IdP session lives. |
+| Bearer header | The library's interceptor adds it to URLs under `environment.apiBaseUrl` (`/api`) only. |
+| Renewal | Refresh-token renewal 60 s before expiry (access tokens last 15 min). Concurrent refreshes share one request. |
+| 401 from the API | `unauthorizedInterceptor` refreshes once and replays the request; a failed refresh or a second 401 ends the session and signs in again. It never loops. |
+| Renewal failure | `SilentRenewFailed` clears local state and sends the user back to sign in. |
+| Logout | Revokes the refresh token, ends the IdP session (RP-initiated logout) and lands on the public `/signed-out` page. If revocation fails the IdP session is still ended. |
+| UI roles | Read from the access token's `cognito:groups` claim for display only. The backend remains the authority; guards are UI hints. |
+
+**Verified end to end** (real Keycloak, real backend on a throwaway database, headless browser; your development database
+was not used): redirect carries `code_challenge_method=S256`, state and nonce; login as officer and as landowner shows the
+right role; **no JWT is present in `localStorage` or `sessionStorage`**; `/api` calls carry the Bearer token (officer list
+200, officer `POST /api/properties` 403, landowner create 201 and review/decision 403); the library renewed tokens with
+`refresh_token` grants and the API kept working; deep links (`/dashboard?tab=1#frag`) survive the login; logout ends the
+Keycloak session (a protected link shows the login form again); terminating the user's Keycloak session made the next
+renewal fail and the app returned to sign-in. Defects found this way and fixed: the library keeps the IdP endpoint
+URLs in the same blob as the tokens (needed after the redirect), and its default `postLoginRoute`/`unauthorizedRoute`
+dropped deep links and pointed at a route that does not exist.
+
+### Review of Step 7 (code-review at high effort) and what was done
+Fixed: a configuration error no longer leaves a blank page (shown message, see above); if every logout path fails the user
+is moved to `/signed-out` instead of staying on a protected page; the session-loss guard is time-boxed (10 s) instead of a
+permanent latch; a late library event cannot repopulate the header during sign-out; the Bearer rule and the 401 handler
+now use the same `/api/` prefix (so `/apiary` gets no token); the error interceptor no longer disguises non-HTTP errors.
+Accepted and documented below: silent failure when the IdP is unreachable at sign-in, the Cognito logout path, parallel
+401s with rotating refresh tokens, and stale one-time login values in `sessionStorage`.
+
+### Remaining gaps and risks
+- If the IdP or its discovery document is unreachable, the library only logs the failure of `authorize()`; the guard then
+  leaves an empty page with no message or retry (the library gives no failure signal to hook into). A health-aware
+  start page is a possible follow-up.
+- **Cognito logout is the most likely thing to need work:** Cognito's discovery has no standard `end_session_endpoint`
+  or `revocation_endpoint` (it uses `/logout?client_id=…&logout_uri=…` and `/oauth2/revoke`). `logout()` falls back
+  to a local sign-out and `/signed-out`, but the Cognito session and refresh token would stay alive until that is configured
+  (custom logout URL + revocation).
+- Several API calls failing with 401 at once share one refresh, but a late 401 from a request sent before that refresh
+  can trigger a second one. This is harmless with Keycloak's default (refresh-token reuse allowed); with refresh-token
+  rotation it could end the session, so re-check when moving to Cognito/rotation.
+- Not exercised against Cognito (different token shape handled by configuration: `cognito:groups`, `client_id`, `token_use`).
+- The storage split relies on the library's internal field names; a library upgrade that renames them fails closed (sign-in
+  breaks) and is caught by `split-token-storage.spec.ts` and a manual login. Re-test sign-in after upgrading it.
+- Memory-only tokens mean a reload re-runs the redirect; multiple tabs each sign in separately.
+- Leftover one-time login values stay in `sessionStorage` until the tab closes (not credentials).
+- Role-aware navigation and role guards are not built yet (the data is available from `AuthService.roles()`).
+- The error interceptor still throws a plain `ApiError`, and a strict CSP is not configured (see the scaffold audit).

@@ -15,7 +15,10 @@ const FALLBACK_MESSAGES: Record<number, string> = {
 /** Normalises every HTTP failure into an ApiError built from the backend's ProblemDetail. */
 export const apiErrorInterceptor: HttpInterceptorFn = (req, next) =>
   next(req).pipe(
-    catchError((err: HttpErrorResponse) => {
+    catchError((err: unknown) => {
+      if (!(err instanceof HttpErrorResponse)) {
+        return throwError(() => err); // not an HTTP failure (e.g. a bug upstream): do not disguise it
+      }
       const problem = (err.error ?? {}) as ProblemDetail;
       const apiError: ApiError = {
         status: err.status,

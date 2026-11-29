@@ -3,7 +3,14 @@
           [attr.aria-expanded]="menuOpen()" (click)="menuToggle.emit()">☰</button>
   <span class="header__title">Agricultural Property Registry</span>
   <div class="header__actions">
-    <!-- Placeholder: notifications and profile menu arrive with authentication. -->
-    <span class="header__user" title="Authentication not implemented yet">Guest</span>
+    @if (auth.session(); as session) {
+      <span class="header__user">
+        {{ session.name }}
+        @for (role of session.roles; track role) {
+          <span class="header__role">{{ role }}</span>
+        }
+      </span>
+      <button type="button" class="header__signout" (click)="signOut()">Sign out</button>
+    }
   </div>
 </header>
