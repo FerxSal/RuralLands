@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["suggestedStatus", "extractedFields", "marketRateEstimate", "flags", "sources", "uncertainty", "warnings"],
+  "properties": {
+    "suggestedStatus": { "enum": ["READY", "NEEDS_REVIEW", "REJECT"] },
+    "extractedFields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value", "confidence"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "value": { "type": ["string", "null"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "marketRateEstimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amountPerHectare", "currency", "confidence"],
+      "properties": {
+        "amountPerHectare": { "type": ["number", "null"], "minimum": 0 },
+        "currency": { "type": ["string", "null"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "flags": { "type": "array", "items": { "type": "string" } },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "reference"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "reference": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "uncertainty": { "type": "string" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}

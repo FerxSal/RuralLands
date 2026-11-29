@@ -1,0 +1,8 @@
+Review this property submission.
+
+title: {{title}}
+areaHectares: {{areaHectares}}
+latitude: {{latitude}}
+longitude: {{longitude}}
+cropType: {{cropType}}
+description: {{description}}
