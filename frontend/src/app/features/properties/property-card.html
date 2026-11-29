@@ -1,0 +1,31 @@
+<article class="card">
+  <header class="card__header">
+    <h2 class="card__title">{{ property().title }}</h2>
+    <app-status-badge [status]="property().status" />
+  </header>
+
+  <dl class="card__facts">
+    <div>
+      <dt>Crop</dt>
+      <dd>{{ property().cropType }}</dd>
+    </div>
+    <div>
+      <dt>Area</dt>
+      <dd>{{ property().areaHectares | number: '1.0-2' }} ha</dd>
+    </div>
+    @if (hasLocation()) {
+      <div>
+        <dt>Location</dt>
+        <dd>{{ property().latitude | number: '1.4-4' }}, {{ property().longitude | number: '1.4-4' }}</dd>
+      </div>
+    }
+    <div>
+      <dt>Registered</dt>
+      <dd><time [attr.datetime]="property().createdAt">{{ property().createdAt | date: 'mediumDate' }}</time></dd>
+    </div>
+  </dl>
+
+  @if (description(); as text) {
+    <p class="card__description">{{ text }}</p>
+  }
+</article>

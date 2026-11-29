@@ -1,0 +1,57 @@
+@let v = view();
+
+<section class="dashboard" aria-labelledby="dashboard-title">
+  <header class="dashboard__header">
+    <h1 id="dashboard-title">{{ title() }}</h1>
+    @if (description()) {
+      <p class="muted">{{ description() }}</p>
+    }
+    @if (total() !== null) {
+      <p class="dashboard__count" aria-live="polite">
+        {{ total() }} {{ total() === 1 ? 'property' : 'properties' }}
+      </p>
+    }
+  </header>
+
+  @if (v.kind === 'loading') {
+    <ul class="grid" aria-busy="true" aria-label="Loading properties">
+      @for (n of skeletons; track n) {
+        <li class="skeleton" aria-hidden="true"></li>
+      }
+    </ul>
+  } @else if (v.kind === 'error') {
+    <div class="state state--error" role="alert">
+      <p>{{ v.error.message }}</p>
+      @if (v.error.retryable) {
+        <button type="button" class="button" (click)="retry()">Try again</button>
+      }
+    </div>
+  } @else if (v.kind === 'empty') {
+    <div class="state">
+      <p>{{ emptyMessage() }}</p>
+    </div>
+  } @else {
+    <ul class="grid">
+      @for (property of v.page.content; track property.id) {
+        <li><app-property-card [property]="property" /></li>
+      }
+    </ul>
+
+    @if (v.page.totalPages > 1) {
+      <nav class="pager" aria-label="Property pages">
+        <button type="button" class="button button--secondary" (click)="goTo(pageNumber() - 1)" [disabled]="pageNumber() <= 1">
+          Previous
+        </button>
+        <span class="pager__status">Page {{ pageNumber() }} of {{ v.page.totalPages }}</span>
+        <button
+          type="button"
+          class="button button--secondary"
+          (click)="goTo(pageNumber() + 1)"
+          [disabled]="pageNumber() >= v.page.totalPages"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

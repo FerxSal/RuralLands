@@ -1,9 +1,12 @@
 # API contract (as implemented)
 
 Verified against the controllers and DTOs in `src/main/java/org/example/rurallands/`. Base path: `/api`.
-Errors use Spring `ProblemDetail` (`application/problem+json`). See `security.md`: **every `/api/**` call
-currently returns 401 because no authentication can be performed**, so the contract below is untested
-end-to-end from a client.
+Errors use Spring `ProblemDetail` (`application/problem+json`).
+
+**Authentication:** every `/api/**` call needs `Authorization: Bearer <access token>` (an OIDC JWT access token, see
+`security.md`) from a user holding the `LANDOWNER` or `OFFICER` role. No token or an invalid one gives `401`; a valid
+token without an allowed role, or for the wrong role, gives `403`. The Angular app obtains and sends the token itself
+(Authorization Code + PKCE). The list endpoint below is verified end to end from the browser.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
@@ -23,13 +26,26 @@ end-to-end from a client.
 (`READY | NEEDS_REVIEW | REJECT`), `result` (nullable; `ReviewResult`, see `ReviewResult.java`), `warnings[]`,
 `attempts`, `createdAt`.
 
+## Property list as used by the Angular dashboard
+
+`GET /api/properties?page={n}&size=12&sort=createdAt,desc`
+
+- `page` is **zero-based** here. The app's own URL (`/dashboard?page=2`) is one-based, and the conversion happens in one place.
+- `size` is 12 and the sort is fixed to newest first; the app never sends user-controlled sort values (the backend does not
+  validate sort property names).
+- What comes back depends on the token: a landowner receives only their own properties, an officer receives all of them
+  (including legacy properties without an owner), filtered and counted in SQL. Anyone holding `OFFICER` is treated as an officer.
+- The app reads only `content`, `totalElements`, `totalPages`, `number` and `size` from the response. Spring Data also
+  sends `pageable`, `sort`, `first`, `last`, `empty` and `numberOfElements`; that raw shape is documented by Spring as unstable,
+  so it is deliberately not relied on. `areaHectares`, `latitude` and `longitude` are JSON numbers; `description` may be `null`.
+- A page beyond the last returns `200` with an empty `content` and the real `totalPages`; the app moves to the last page.
+
 ## Gaps vs. the frontend requirements (not implemented in the backend)
 
-- Authentication, roles and a property owner (see `security.md`).
 - Photo upload, area unit (hectares only), "additional information" field.
-- Officer decision endpoint (approve / reject / request info) and reviewer comments.
-- Search, status or crop filters on the list; dashboard statistics; registration history.
-- CORS configuration.
+- Search, status or crop filters on the list (so the dashboard has none), dashboard statistics, registration history.
+- Per-status counts (the dashboard shows only the total, `totalElements`).
+- A stable page serialisation (Spring Data `VIA_DTO`) would remove the dependence on the raw `PageImpl` JSON shape.
 
 ## Ownership (implemented)
 
