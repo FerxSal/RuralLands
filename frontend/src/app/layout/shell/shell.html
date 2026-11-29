@@ -1,0 +1,10 @@
+<div class="shell" [class.shell--menu-open]="menuOpen()">
+  <app-sidebar class="shell__sidebar" (navigated)="closeMenu()" />
+  <button type="button" class="shell__backdrop" aria-label="Close menu" (click)="closeMenu()"></button>
+  <div class="shell__main">
+    <app-header (menuToggle)="toggleMenu()" [menuOpen]="menuOpen()" />
+    <main class="shell__content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

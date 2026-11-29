@@ -1,0 +1,9 @@
+<header class="header">
+  <button type="button" class="header__menu" aria-label="Toggle navigation"
+          [attr.aria-expanded]="menuOpen()" (click)="menuToggle.emit()">☰</button>
+  <span class="header__title">Agricultural Property Registry</span>
+  <div class="header__actions">
+    <!-- Placeholder: notifications and profile menu arrive with authentication. -->
+    <span class="header__user" title="Authentication not implemented yet">Guest</span>
+  </div>
+</header>
