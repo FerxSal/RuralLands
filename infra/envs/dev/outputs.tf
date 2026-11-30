@@ -21,3 +21,13 @@ output "security_group_ids" {
     db  = module.network.db_security_group_id
   }
 }
+
+output "database" {
+  value = {
+    address           = module.database.address
+    port              = module.database.port
+    db_name           = module.database.db_name
+    master_secret_arn = module.database.master_secret_arn
+    jdbc_url          = module.database.jdbc_url
+  }
+}
