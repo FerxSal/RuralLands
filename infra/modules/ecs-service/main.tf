@@ -212,7 +212,7 @@ resource "aws_ecs_task_definition" "api" {
     environment = [for k, v in var.environment : { name = k, value = v }]
     secrets     = [for k, v in var.secrets : { name = k, valueFrom = v }]
 
-    linuxParameters        = { initProcessEnabled = true }
+    linuxParameters = { initProcessEnabled = true }
 
     logConfiguration = {
       logDriver = "awslogs"
