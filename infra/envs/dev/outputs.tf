@@ -54,3 +54,11 @@ output "cognito" {
 output "photos_bucket" {
   value = module.storage.bucket_name
 }
+
+output "spa" {
+  value = {
+    url             = module.spa.url
+    bucket_name     = module.spa.bucket_name
+    distribution_id = module.spa.distribution_id
+  }
+}

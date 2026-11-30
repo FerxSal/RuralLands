@@ -19,11 +19,35 @@ module "database" {
   skip_final_snapshot = true
 }
 
+locals {
+  # Localhost for ng serve plus the deployed CloudFront URL.
+  app_origins = concat(var.app_origins, [module.spa.url])
+}
+
+module "spa" {
+  source = "../../modules/spa-hosting"
+
+  name_prefix       = var.name_prefix
+  api_origin_domain = module.api.alb_dns_name
+  force_destroy     = true # dev
+
+  # Cognito token endpoints and the photo bucket (presigned URLs) must be reachable from the SPA.
+  extra_connect_src = [
+    "https://cognito-idp.${var.aws_region}.amazonaws.com",
+    "https://*.auth.${var.aws_region}.amazoncognito.com",
+    "https://*.s3.${var.aws_region}.amazonaws.com",
+  ]
+  extra_img_src = [
+    "https://*.s3.${var.aws_region}.amazonaws.com",
+    "https://*.tile.openstreetmap.org", # Leaflet tiles; change with the tile provider
+  ]
+}
+
 module "storage" {
   source = "../../modules/storage"
 
   name_prefix          = var.name_prefix
-  cors_allowed_origins = var.app_origins
+  cors_allowed_origins = local.app_origins
   force_destroy        = true # dev
 }
 
@@ -31,7 +55,7 @@ module "cognito" {
   source = "../../modules/cognito"
 
   name_prefix = var.name_prefix
-  app_origins = var.app_origins
+  app_origins = local.app_origins
 }
 
 module "api" {
