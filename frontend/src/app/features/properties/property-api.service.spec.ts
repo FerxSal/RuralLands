@@ -113,4 +113,47 @@ describe('PropertyApiService', () => {
       expect(await result).toBe(400);
     });
   });
+
+  describe('get', () => {
+    const id = '7f1c0d9e-0000-4000-8000-000000000001';
+    const property: Property = {
+      id,
+      title: 'Quinta do Sol',
+      areaHectares: 12.5,
+      latitude: 38.7,
+      longitude: -9.1,
+      cropType: 'Olive',
+      description: null,
+      status: 'APPROVED',
+      createdAt: '2026-11-29T10:15:30Z',
+    };
+
+    it('GETs /api/properties/{id} and returns the typed property', async () => {
+      const result = firstValueFrom(service.get(id));
+
+      const req = backend.expectOne(`/api/properties/${id}`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.keys().length).toBe(0);
+      expect(req.request.headers.has('Authorization')).toBe(false); // the interceptors add credentials
+      req.flush(property);
+
+      expect(await result).toEqual(property);
+    });
+
+    it('encodes the id, so a hostile value cannot change the path', () => {
+      service.get('../reviews/latest?x=1#y').subscribe({ error: () => undefined });
+
+      const req = backend.expectOne((r) => r.url.startsWith('/api/properties/'));
+      expect(req.request.url).toBe('/api/properties/..%2Freviews%2Flatest%3Fx%3D1%23y');
+      req.flush({}, { status: 404, statusText: 'Not Found' });
+    });
+
+    it('passes HTTP failures through for the caller to handle', async () => {
+      const result = firstValueFrom(service.get(id)).catch((e: { status: number }) => e.status);
+
+      backend.expectOne(`/api/properties/${id}`).flush({}, { status: 404, statusText: 'Not Found' });
+
+      expect(await result).toBe(404);
+    });
+  });
 });

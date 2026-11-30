@@ -1,0 +1,74 @@
+@let v = view();
+
+<section class="details" aria-labelledby="details-title">
+  <a class="details__back" routerLink="/dashboard">← Back to properties</a>
+
+  <header class="details__header">
+    <h1 id="details-title">{{ heading() }}</h1>
+    @if (v.kind === 'data') {
+      <app-status-badge [status]="v.property.status" />
+    }
+  </header>
+
+  @if (v.kind === 'loading') {
+    <div class="skeleton" aria-busy="true" aria-label="Loading property" role="status"></div>
+  } @else if (v.kind === 'error') {
+    <div class="state" role="alert">
+      <p>{{ v.error.message }}</p>
+      @if (v.error.retryable) {
+        <button type="button" class="button" (click)="retry()">Try again</button>
+      }
+    </div>
+  } @else {
+    @let property = v.property;
+
+    <p class="details__status-note">{{ statusNote(property.status) }}</p>
+
+    <div class="details__panels">
+      <section class="panel" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Overview</h2>
+        <dl class="facts">
+          <div>
+            <dt>Crop type</dt>
+            <dd>{{ property.cropType }}</dd>
+          </div>
+          <div>
+            <dt>Area</dt>
+            <dd>{{ property.areaHectares | number: '1.0-2' }} ha</dd>
+          </div>
+          <div>
+            <dt>Registered</dt>
+            <dd><time [attr.datetime]="property.createdAt">{{ property.createdAt | date: 'medium' }}</time></dd>
+          </div>
+        </dl>
+      </section>
+
+      @if (hasLocation(property)) {
+        <section class="panel" aria-labelledby="location-heading">
+          <h2 id="location-heading">Location</h2>
+          <dl class="facts">
+            <div>
+              <dt>Latitude</dt>
+              <dd>{{ property.latitude | number: '1.4-6' }}</dd>
+            </div>
+            <div>
+              <dt>Longitude</dt>
+              <dd>{{ property.longitude | number: '1.4-6' }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    </div>
+
+    <section class="panel" aria-labelledby="description-heading">
+      <h2 id="description-heading">Description</h2>
+      @if (description(property); as text) {
+        <p class="description">{{ text }}</p>
+      } @else {
+        <p class="muted">No description was provided.</p>
+      }
+    </section>
+
+    <p class="reference">Reference: <code>{{ property.id }}</code></p>
+  }
+</section>

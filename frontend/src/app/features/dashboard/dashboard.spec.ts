@@ -136,6 +136,24 @@ describe('Dashboard', () => {
     });
   });
 
+  describe('cards open the details page', () => {
+    it.each([[['LANDOWNER'] as AppRole[]], [['OFFICER'] as AppRole[]], [['LANDOWNER', 'OFFICER'] as AppRole[]]])(
+      'for roles %j, every card links to /properties/{id}',
+      async (roles) => {
+        const t = await setup('/dashboard', roles);
+
+        await t.respond(pageOf([property(1), property(2)]));
+
+        const links = Array.from(t.el().querySelectorAll<HTMLAnchorElement>('app-property-card a.card__link'));
+        expect(links.map((a) => a.getAttribute('href'))).toEqual([
+          `/properties/${property(1).id}`,
+          `/properties/${property(2).id}`,
+        ]);
+        expect(links.map((a) => a.textContent)).toEqual(['Property 1', 'Property 2']);
+      },
+    );
+  });
+
   describe('empty state', () => {
     it('tells a landowner they have registered nothing, with no count, cards or pager', async () => {
       const t = await setup('/dashboard', ['LANDOWNER']);

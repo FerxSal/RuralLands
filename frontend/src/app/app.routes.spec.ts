@@ -175,4 +175,66 @@ describe('app routes', () => {
       });
     });
   });
+
+  describe('property details route', () => {
+    const ID = '7f1c0d9e-0000-4000-8000-000000000001';
+    const body = {
+      id: ID, title: 'Quinta do Sol', areaHectares: 12.5, latitude: 38.7, longitude: -9.1, cropType: 'Olive',
+      description: null, status: 'SUBMITTED', createdAt: '2026-11-30T12:00:00Z',
+    };
+
+    it('sends an anonymous visitor to sign in, remembering the property, and loads nothing', async () => {
+      const harness = await RouterTestingHarness.create();
+      const backend = TestBed.inject(HttpTestingController);
+
+      await harness.navigateByUrl(`/properties/${ID}`);
+
+      expect(login).toHaveBeenCalledWith(`/properties/${ID}`);
+      backend.expectNone(() => true);
+    });
+
+    it.each([[['LANDOWNER']], [['OFFICER']], [['LANDOWNER', 'OFFICER']], [[]]] as AppRole[][][])(
+      'opens for roles %j (the API decides what each may see)',
+      async (userRoles) => {
+        authenticated.set(true);
+        roles.set(userRoles);
+        const harness = await RouterTestingHarness.create();
+        const backend = TestBed.inject(HttpTestingController);
+
+        await harness.navigateByUrl(`/properties/${ID}`);
+        backend.expectOne(`/api/properties/${ID}`).flush(body);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+
+        expect(TestBed.inject(Router).url).toBe(`/properties/${ID}`);
+        expect(harness.routeNativeElement?.querySelector('app-property-details h1')?.textContent).toBe('Quinta do Sol');
+        expect(login).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps "properties/new" the registration form, never an id', async () => {
+      authenticated.set(true);
+      const harness = await RouterTestingHarness.create();
+      const backend = TestBed.inject(HttpTestingController);
+
+      await harness.navigateByUrl('/properties/new');
+
+      expect(harness.routeNativeElement?.querySelector('app-property-registration')).toBeTruthy();
+      expect(harness.routeNativeElement?.querySelector('app-property-details')).toBeFalsy();
+      backend.expectNone(() => true);
+    });
+
+    it('shows "not found" for an id that cannot exist, without calling the API', async () => {
+      authenticated.set(true);
+      const harness = await RouterTestingHarness.create();
+      const backend = TestBed.inject(HttpTestingController);
+
+      await harness.navigateByUrl('/properties/abc');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(harness.routeNativeElement?.textContent).toContain('Property not found');
+      backend.expectNone(() => true);
+    });
+  });
 });

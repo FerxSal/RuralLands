@@ -1,6 +1,6 @@
 <article class="card">
   <header class="card__header">
-    <h2 class="card__title">{{ property().title }}</h2>
+    <h2 class="card__title"><a class="card__link" [routerLink]="['/properties', property().id]">{{ property().title }}</a></h2>
     <app-status-badge [status]="property().status" />
   </header>
 

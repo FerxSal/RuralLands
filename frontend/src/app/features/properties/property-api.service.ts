@@ -29,6 +29,14 @@ export class PropertyApiService {
   }
 
   /**
+   * `GET /api/properties/{id}`. The server answers 404 both for a property that does not exist and for one the caller may not
+   * see (another landowner's, or a legacy one without owner), so the two cannot be told apart, by design.
+   */
+  get(id: string): Observable<Property> {
+    return this.http.get<Property>(`${this.apiBase}/properties/${encodeURIComponent(id)}`);
+  }
+
+  /**
    * `POST /api/properties` (landowners only; the server decides). Not idempotent: sending it twice registers two properties,
    * so callers must prevent double submission themselves.
    */

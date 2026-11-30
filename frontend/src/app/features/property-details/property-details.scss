@@ -1,0 +1,127 @@
+.details {
+  max-width: 54rem;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.details__back {
+  justify-self: start;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-size: 0.9375rem;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.details__header {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+
+  h1 {
+    margin: 0;
+    overflow-wrap: anywhere; // a very long title must not break the layout
+  }
+}
+
+.details__status-note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.details__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+
+.panel {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(20 41 31 / 6%);
+
+  h2 {
+    margin: 0 0 var(--space-3);
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.description {
+  white-space: pre-wrap; // keep the line breaks the landowner typed
+  overflow-wrap: anywhere;
+}
+
+.reference {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.skeleton {
+  min-height: 12rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: linear-gradient(90deg, #eef1f0 25%, #f7f9f8 50%, #eef1f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: #fff7f7;
+  border: 1px solid #f2b3b3;
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+.button {
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: #fff;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  cursor: pointer;
+}

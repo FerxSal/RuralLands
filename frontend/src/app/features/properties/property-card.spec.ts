@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PropertyCard } from './property-card';
 import { Property } from './property.model';
 
@@ -34,6 +35,26 @@ function facts(el: HTMLElement): Record<string, string> {
 }
 
 describe('PropertyCard', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+  describe('link to the details page', () => {
+    it('makes the title one link to /properties/{id}', () => {
+      const el = render();
+
+      const links = el.querySelectorAll('a');
+      expect(links.length).toBe(1);
+      expect(links[0]?.getAttribute('href')).toBe('/properties/7f1c0d9e-0000-4000-8000-000000000001');
+      expect(links[0]?.textContent).toBe('Quinta do Sol');
+      expect(el.querySelector('h2 > a')).toBe(links[0]);
+    });
+
+    it('builds the link from the id even when the title has odd characters', () => {
+      const el = render({ title: 'A/B ?x=1 #y' });
+
+      expect(el.querySelector('a')?.getAttribute('href')).toBe('/properties/7f1c0d9e-0000-4000-8000-000000000001');
+    });
+  });
+
   it('shows every field the API returns, formatted', () => {
     const el = render();
 

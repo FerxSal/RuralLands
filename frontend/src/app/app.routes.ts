@@ -37,6 +37,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/registration/property-registration').then((m) => m.PropertyRegistration),
       },
+      {
+        // After 'properties/new' so that "new" is never read as an id. The page itself validates the id.
+        path: 'properties/:id',
+        title: 'Property details',
+        loadComponent: () =>
+          import('./features/property-details/property-details').then((m) => m.PropertyDetails),
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },
