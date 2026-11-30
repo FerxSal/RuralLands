@@ -2,7 +2,7 @@
   <div class="sidebar__brand">🌾 RuralLands</div>
   <nav aria-label="Main navigation">
     <ul>
-      @for (item of items; track item.path) {
+      @for (item of visibleItems(); track item.path) {
         <li>
           <a [routerLink]="item.path" routerLinkActive="is-active" (click)="navigated.emit()">{{ item.label }}</a>
         </li>

@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthService } from './core/auth/auth.service';
+import { AppRole, AuthService } from './core/auth/auth.service';
 import { apiErrorInterceptor } from './core/interceptors/api-error.interceptor';
 import { routes } from './app.routes';
 
@@ -12,10 +12,12 @@ import { routes } from './app.routes';
 describe('app routes', () => {
   const login = vi.fn();
   const authenticated = signal(false);
+  const roles = signal<AppRole[]>(['LANDOWNER']);
 
   beforeEach(() => {
     login.mockReset();
     authenticated.set(false);
+    roles.set(['LANDOWNER']);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -26,7 +28,7 @@ describe('app routes', () => {
           useValue: {
             isAuthenticated: authenticated,
             session: signal(null),
-            roles: signal(['LANDOWNER']),
+            roles,
             login,
             logout: vi.fn(),
           },
@@ -95,5 +97,82 @@ describe('app routes', () => {
     expect(login).not.toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/signed-out');
     expect(harness.routeNativeElement?.textContent).toContain('You have signed out');
+  });
+
+  describe('property registration route', () => {
+    const emptyList = (backend: HttpTestingController) =>
+      backend
+        .expectOne((r) => r.url === '/api/properties')
+        .flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 12 });
+
+    it('sends an anonymous visitor to sign in and remembers where they wanted to go', async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/properties/new');
+
+      expect(login).toHaveBeenCalledWith('/properties/new');
+      expect(harness.routeNativeElement?.querySelector('app-property-registration')).toBeFalsy();
+    });
+
+    it.each([[['LANDOWNER']], [['LANDOWNER', 'OFFICER']]] as AppRole[][][])('opens the form for %j', async (userRoles) => {
+      authenticated.set(true);
+      roles.set(userRoles);
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/properties/new');
+
+      expect(TestBed.inject(Router).url).toBe('/properties/new');
+      expect(harness.routeNativeElement?.querySelector('app-property-registration')).toBeTruthy();
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it.each([[['OFFICER']], [[]]] as AppRole[][][])('redirects %j to the dashboard instead of the form', async (userRoles) => {
+      authenticated.set(true);
+      roles.set(userRoles);
+      const harness = await RouterTestingHarness.create();
+      const backend = TestBed.inject(HttpTestingController);
+
+      await harness.navigateByUrl('/properties/new');
+      emptyList(backend);
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+      expect(harness.routeNativeElement?.querySelector('app-property-registration')).toBeFalsy();
+    });
+
+    describe('leaving the form with unsaved input', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      async function typedForm() {
+        authenticated.set(true);
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl('/properties/new');
+        const title = harness.routeNativeElement?.querySelector<HTMLInputElement>('#title') as HTMLInputElement;
+        title.value = 'Half done';
+        title.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+        return { harness };
+      }
+
+      it('stays on the form when the user declines to discard', async () => {
+        const { harness } = await typedForm();
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+        await harness.navigateByUrl('/dashboard');
+
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(TestBed.inject(Router).url).toBe('/properties/new');
+      });
+
+      it('leaves when the user agrees to discard', async () => {
+        const { harness } = await typedForm();
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const backend = TestBed.inject(HttpTestingController);
+
+        await harness.navigateByUrl('/dashboard');
+        emptyList(backend);
+
+        expect(TestBed.inject(Router).url).toBe('/dashboard');
+      });
+    });
   });
 });

@@ -19,6 +19,20 @@ export interface Property {
 }
 
 /**
+ * Body of `POST /api/properties` (backend `CreatePropertyRequest`). It has no owner: ownership is set by the server from
+ * the access token, and anything of that kind sent here would be ignored.
+ */
+export interface CreatePropertyRequest {
+  title: string;
+  areaHectares: number;
+  latitude: number;
+  longitude: number;
+  cropType: string;
+  /** Optional; `null` (never an empty string) when the user left it blank. */
+  description: string | null;
+}
+
+/**
  * The parts of Spring Data's `Page` JSON that the UI relies on. The server sends more (`pageable`, `sort`, `first`,
  * `last`, ...) but Spring documents that raw shape as unstable, so nothing else is read.
  */

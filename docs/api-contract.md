@@ -40,9 +40,35 @@ token without an allowed role, or for the wrong role, gives `403`. The Angular a
   so it is deliberately not relied on. `areaHectares`, `latitude` and `longitude` are JSON numbers; `description` may be `null`.
 - A page beyond the last returns `200` with an empty `content` and the real `totalPages`; the app moves to the last page.
 
+## Property registration as used by the Angular form
+
+`POST /api/properties` with exactly `title`, `areaHectares`, `latitude`, `longitude`, `cropType` and `description`. The form
+never sends anything about ownership: the owner is the token's `sub`, set by the server, and a submitted `ownerId` would be ignored.
+
+- **Who:** the URL rule and the service both require the `LANDOWNER` role. An officer-only user gets `403`. A user holding both
+  roles may register (the dashboard wording for them is still the officer's). The app shows the registration actions
+  only to users holding `LANDOWNER`; that is a convenience, the API is what enforces it.
+- **Client-side validation mirrors the DTO:** title required (not blank) and at most 200 characters; crop type required (not
+  blank) and at most 100; description optional, at most 5000, sent as `null` when blank (the server would store `""` as is);
+  area greater than 0 and at most 1,000,000; latitude -90..90; longitude -180..180. Text is trimmed before sending.
+- **One deliberate extra rule:** area is limited to **2 decimal places**. Bean Validation does not limit decimals, but the column is
+  `NUMERIC(12,2)` and rounds anything finer. Verified against the running API: `POST` with `12.345` returns `201` echoing `12.345`, while
+  the next read returns `12.35`. Worse, `0.001` passes Bean Validation (it is above 0) but rounds to `0.00`, violates the database `CHECK (area_hectares > 0)` and
+  returns **`500 Internal Server Error`** (Spring's default error JSON, not a `ProblemDetail`). The form's rule keeps users away from both. This is stricter
+  than the API; a backend `@Digits(integer = 10, fraction = 2)` (and a minimum of 0.01) would close the gap properly.
+- **`201 Created`** returns the `PropertyResponse` (status `SUBMITTED`) and a `Location` header. After success the app opens the
+  dashboard (newest first) with a confirmation.
+- **`400`** carries only Spring's generic `ProblemDetail` ("Invalid request content."); there is **no per-field detail**, so the app can only
+  show a general message. `401` is handled by the HTTP interceptors (refresh and replay, or sign in again). `403` means the
+  account may not register.
+- **Not idempotent:** there is no idempotency key or duplicate check, so two identical requests create two properties. The form
+  allows one request at a time and stays locked after success, but after a network error or `5xx` the outcome is unknown (the server may have
+  saved it). The app then tells the user to check their list before submitting again.
+
 ## Gaps vs. the frontend requirements (not implemented in the backend)
 
 - Photo upload, area unit (hectares only), "additional information" field.
+- Field-level validation errors in `400` responses, an idempotency key (or duplicate rule) for registration, and decimal-precision validation of `areaHectares` (see above: `0.001` currently ends in a `500`).
 - Search, status or crop filters on the list (so the dashboard has none), dashboard statistics, registration history.
 - Per-status counts (the dashboard shows only the total, `totalElements`).
 - A stable page serialisation (Spring Data `VIA_DTO`) would remove the dependence on the raw `PageImpl` JSON shape.

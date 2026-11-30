@@ -2,16 +2,28 @@
 
 <section class="dashboard" aria-labelledby="dashboard-title">
   <header class="dashboard__header">
-    <h1 id="dashboard-title">{{ title() }}</h1>
-    @if (description()) {
-      <p class="muted">{{ description() }}</p>
-    }
-    @if (total() !== null) {
-      <p class="dashboard__count" aria-live="polite">
-        {{ total() }} {{ total() === 1 ? 'property' : 'properties' }}
-      </p>
+    <div class="dashboard__heading">
+      <h1 id="dashboard-title">{{ title() }}</h1>
+      @if (description()) {
+        <p class="muted">{{ description() }}</p>
+      }
+      @if (total() !== null) {
+        <p class="dashboard__count" aria-live="polite">
+          {{ total() }} {{ total() === 1 ? 'property' : 'properties' }}
+        </p>
+      }
+    </div>
+    @if (isLandowner()) {
+      <a class="button" routerLink="/properties/new">Register property</a>
     }
   </header>
+
+  @if (notice(); as registered) {
+    <div class="notice" role="status">
+      <p>“{{ registered }}” was registered and is awaiting review.</p>
+      <button type="button" class="notice__dismiss" aria-label="Dismiss this message" (click)="dismissNotice()">×</button>
+    </div>
+  }
 
   @if (v.kind === 'loading') {
     <ul class="grid" aria-busy="true" aria-label="Loading properties">
@@ -29,6 +41,9 @@
   } @else if (v.kind === 'empty') {
     <div class="state">
       <p>{{ emptyMessage() }}</p>
+      @if (isLandowner()) {
+        <a class="button" routerLink="/properties/new">Register your first property</a>
+      }
     </div>
   } @else {
     <ul class="grid">

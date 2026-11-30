@@ -1,6 +1,6 @@
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PropertyCard } from '../properties/property-card';
 import { PropertyApiService } from '../properties/property-api.service';
@@ -23,6 +23,11 @@ export function parsePageParam(raw: string | null | undefined): number {
 /** Page 1 is the clean URL (no parameter); every other page is `?page=n`. */
 export function canonicalPageParam(page: number): string | undefined {
   return page > 1 ? String(page) : undefined;
+}
+
+function registeredTitle(state: Record<string, unknown> | undefined): string | null {
+  const title = state?.['registered'];
+  return typeof title === 'string' && title.trim() !== '' ? title : null;
 }
 
 export type ErrorKind = 'network' | 'server' | 'forbidden' | 'session' | 'unexpected';
@@ -89,7 +94,7 @@ export function classifyError(error: unknown): ErrorKind {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [PropertyCard],
+  imports: [PropertyCard, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -103,6 +108,12 @@ export class Dashboard {
   readonly page = input<string | undefined>(undefined);
 
   protected readonly skeletons = [0, 1, 2, 3, 4, 5];
+
+  /**
+   * Title of a property that was just registered, handed over by the registration page through the router's navigation
+   * state. Read once when the page opens, so a reload does not show it again.
+   */
+  protected readonly notice = signal<string | null>(registeredTitle(this.router.currentNavigation()?.extras.state));
 
   private readonly requestedPage = computed(() => parsePageParam(this.page()));
 
@@ -169,6 +180,10 @@ export class Dashboard {
         untracked(() => void this.navigateToPage(target, true));
       }
     });
+  }
+
+  protected dismissNotice(): void {
+    this.notice.set(null);
   }
 
   protected goTo(page: number): void {

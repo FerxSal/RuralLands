@@ -1,0 +1,92 @@
+<section class="registration" aria-labelledby="registration-title">
+  <header class="registration__header">
+    <h1 id="registration-title">Register property</h1>
+    <p class="muted">Add a property you own. A registry officer will review it after you submit.</p>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="form">
+    @if (submitError(); as failure) {
+      <div class="form__alert" role="alert">
+        <p>{{ failure.message }}</p>
+        @if (failure.mayHaveBeenSaved) {
+          <a routerLink="/dashboard">Check my properties</a>
+        }
+      </div>
+    }
+
+    <fieldset class="group" [disabled]="submitting()">
+      <legend>About the property</legend>
+
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" formControlName="title" autocomplete="off"
+               [attr.aria-invalid]="error('title') ? 'true' : null" [attr.aria-describedby]="describedBy('title', false)" />
+        @if (error('title'); as message) {
+          <p class="field__error" id="title-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="cropType">Crop type</label>
+        <input id="cropType" type="text" formControlName="cropType" autocomplete="off"
+               [attr.aria-invalid]="error('cropType') ? 'true' : null" [attr.aria-describedby]="describedBy('cropType', false)" />
+        @if (error('cropType'); as message) {
+          <p class="field__error" id="cropType-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="description">Description <span class="optional">(optional)</span></label>
+        <textarea id="description" rows="4" formControlName="description"
+                  [attr.aria-invalid]="error('description') ? 'true' : null" [attr.aria-describedby]="describedBy('description')"></textarea>
+        <p class="field__hint" id="description-hint">{{ descriptionLength() }} / {{ limits.descriptionMax }} characters</p>
+        @if (error('description'); as message) {
+          <p class="field__error" id="description-error">{{ message }}</p>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="group" [disabled]="submitting()">
+      <legend>Size and location</legend>
+
+      <div class="field">
+        <label for="areaHectares">Area (hectares)</label>
+        <input id="areaHectares" type="number" inputmode="decimal" step="any" formControlName="areaHectares"
+               [attr.aria-invalid]="error('areaHectares') ? 'true' : null" [attr.aria-describedby]="describedBy('areaHectares')" />
+        <p class="field__hint" id="areaHectares-hint">Up to 2 decimal places, for example 12.5.</p>
+        @if (error('areaHectares'); as message) {
+          <p class="field__error" id="areaHectares-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="latitude">Latitude</label>
+          <input id="latitude" type="number" inputmode="decimal" step="any" formControlName="latitude"
+                 [attr.aria-invalid]="error('latitude') ? 'true' : null" [attr.aria-describedby]="describedBy('latitude')" />
+          <p class="field__hint" id="latitude-hint">Decimal degrees, -90 to 90.</p>
+          @if (error('latitude'); as message) {
+            <p class="field__error" id="latitude-error">{{ message }}</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="longitude">Longitude</label>
+          <input id="longitude" type="number" inputmode="decimal" step="any" formControlName="longitude"
+                 [attr.aria-invalid]="error('longitude') ? 'true' : null" [attr.aria-describedby]="describedBy('longitude')" />
+          <p class="field__hint" id="longitude-hint">Decimal degrees, -180 to 180.</p>
+          @if (error('longitude'); as message) {
+            <p class="field__error" id="longitude-error">{{ message }}</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="form__actions">
+      <button type="submit" class="button" [disabled]="submitting()">
+        {{ submitting() ? 'Registering…' : 'Register property' }}
+      </button>
+      <a routerLink="/dashboard" class="button button--secondary" [attr.aria-disabled]="submitting() ? 'true' : null">Cancel</a>
+    </div>
+  </form>
+</section>

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/config/api-config';
-import { Page, Property } from './property.model';
+import { CreatePropertyRequest, Page, Property } from './property.model';
 
 export interface PropertyPageRequest {
   /** Zero-based, as the backend expects. */
@@ -26,5 +26,13 @@ export class PropertyApiService {
   list({ page, size }: PropertyPageRequest): Observable<Page<Property>> {
     const params = new HttpParams().set('page', page).set('size', size).set('sort', SORT);
     return this.http.get<Page<Property>>(`${this.apiBase}/properties`, { params });
+  }
+
+  /**
+   * `POST /api/properties` (landowners only; the server decides). Not idempotent: sending it twice registers two properties,
+   * so callers must prevent double submission themselves.
+   */
+  create(request: CreatePropertyRequest): Observable<Property> {
+    return this.http.post<Property>(`${this.apiBase}/properties`, request);
   }
 }

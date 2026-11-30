@@ -34,7 +34,7 @@ function pageOf(items: Property[], paging: { number?: number; totalPages?: numbe
   };
 }
 
-async function setup(url: string, roles: AppRole[] = ['LANDOWNER']) {
+async function setup(url: string, roles: AppRole[] = ['LANDOWNER'], state?: Record<string, unknown>) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'dashboard', component: Dashboard }], withComponentInputBinding()),
@@ -47,7 +47,13 @@ async function setup(url: string, roles: AppRole[] = ['LANDOWNER']) {
   const harness = await RouterTestingHarness.create();
   const backend = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
-  await harness.navigateByUrl(url, Dashboard);
+  if (state) {
+    // Arrive the way the registration page does: a router navigation carrying state.
+    await router.navigateByUrl(url, { state });
+    harness.detectChanges();
+  } else {
+    await harness.navigateByUrl(url, Dashboard);
+  }
 
   const el = (): HTMLElement => harness.fixture.nativeElement;
   const text = () => (el().textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -426,6 +432,115 @@ describe('Dashboard', () => {
 
       expect(t.text()).toContain('Page 2 of 2');
       t.nothingPending();
+    });
+  });
+});
+
+describe('Dashboard registration entry points', () => {
+  const registerLinks = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href="/properties/new"]'));
+
+  it.each([
+    [['LANDOWNER'] as AppRole[], true],
+    [['LANDOWNER', 'OFFICER'] as AppRole[], true], // dual-role: the backend lets them register
+    [['OFFICER'] as AppRole[], false],
+    [[] as AppRole[], false],
+  ])('roles %j: Register property button visible = %s', async (roles, visible) => {
+    const t = await setup('/dashboard', roles);
+    await t.respond(pageOf([property(1)]));
+
+    const links = registerLinks(t.el());
+    expect(links.length).toBe(visible ? 1 : 0);
+    if (visible) expect(links[0]?.textContent?.trim()).toBe('Register property');
+  });
+
+  it('keeps the button while loading and after an error, so a landowner can always start a registration', async () => {
+    const t = await setup('/dashboard', ['LANDOWNER']);
+    expect(registerLinks(t.el()).length).toBe(1);
+
+    await t.fail(500);
+
+    expect(registerLinks(t.el()).length).toBe(1);
+  });
+
+  it('offers landowners a "Register your first property" link in the empty state', async () => {
+    const t = await setup('/dashboard', ['LANDOWNER']);
+
+    await t.respond(pageOf([], { totalPages: 0, totalElements: 0 }));
+
+    const emptyLink = t.el().querySelector<HTMLAnchorElement>('.state a');
+    expect(emptyLink?.textContent?.trim()).toBe('Register your first property');
+    expect(emptyLink?.getAttribute('href')).toBe('/properties/new');
+  });
+
+  it('offers a dual-role user the same empty-state link (they may register), but not an officer-only user', async () => {
+    const dual = await setup('/dashboard', ['LANDOWNER', 'OFFICER']);
+    await dual.respond(pageOf([], { totalPages: 0, totalElements: 0 }));
+    expect(dual.el().querySelector('.state a')).not.toBeNull();
+    expect(dual.text()).toContain('No properties have been registered yet.'); // officer wording still wins
+
+    TestBed.resetTestingModule();
+    const officer = await setup('/dashboard', ['OFFICER']);
+    await officer.respond(pageOf([], { totalPages: 0, totalElements: 0 }));
+    expect(officer.el().querySelector('.state a')).toBeNull();
+  });
+
+  describe('confirmation after registering', () => {
+    it('says which property was registered and that it awaits review', async () => {
+      const t = await setup('/dashboard', ['LANDOWNER'], { registered: 'Quinta do Sol' });
+      await t.respond(pageOf([property(1)]));
+
+      const notice = t.el().querySelector('[role="status"]');
+      expect(notice?.textContent).toContain('“Quinta do Sol” was registered and is awaiting review.');
+    });
+
+    it('can be dismissed', async () => {
+      const t = await setup('/dashboard', ['LANDOWNER'], { registered: 'Quinta do Sol' });
+      await t.respond(pageOf([property(1)]));
+
+      t.el().querySelector<HTMLButtonElement>('.notice__dismiss')?.click();
+      await t.settle();
+
+      expect(t.el().querySelector('[role="status"]')).toBeNull();
+    });
+
+    it('stays while the list loads, and survives paging (it belongs to this visit)', async () => {
+      const t = await setup('/dashboard', ['LANDOWNER'], { registered: 'Quinta do Sol' });
+      expect(t.el().querySelector('[role="status"]')).not.toBeNull();
+      await t.respond(pageOf([property(1)], { totalPages: 3, totalElements: 25 }));
+
+      t.button('Next')?.click();
+      await t.settle();
+      await t.respond(pageOf([property(13)], { number: 1, totalPages: 3, totalElements: 25 }));
+
+      expect(t.el().querySelector('[role="status"]')).not.toBeNull();
+    });
+
+    it('is absent for a normal visit', async () => {
+      const t = await setup('/dashboard', ['LANDOWNER']);
+      await t.respond(pageOf([property(1)]));
+
+      expect(t.el().querySelector('[role="status"]')).toBeNull();
+    });
+
+    it.each([[{ registered: '' }], [{ registered: '   ' }], [{ registered: 42 }], [{ other: 'x' }], [{}]])(
+      'ignores unusable state %j',
+      async (state) => {
+        const t = await setup('/dashboard', ['LANDOWNER'], state);
+        await t.respond(pageOf([property(1)]));
+
+        expect(t.el().querySelector('[role="status"]')).toBeNull();
+      },
+    );
+
+    it('shows a title as text, never as markup', async () => {
+      const t = await setup('/dashboard', ['LANDOWNER'], { registered: '<b>bold</b><img src=x onerror=alert(1)>' });
+      await t.respond(pageOf([property(1)]));
+
+      const notice = t.el().querySelector('[role="status"]');
+      expect(notice?.querySelector('b')).toBeNull();
+      expect(notice?.querySelector('img')).toBeNull();
+      expect(notice?.textContent).toContain('<b>bold</b>');
     });
   });
 });

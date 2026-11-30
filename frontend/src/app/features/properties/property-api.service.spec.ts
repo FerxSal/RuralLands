@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { PropertyApiService } from './property-api.service';
-import { Page, Property } from './property.model';
+import { CreatePropertyRequest, Page, Property } from './property.model';
 
 describe('PropertyApiService', () => {
   let service: PropertyApiService;
@@ -64,5 +64,53 @@ describe('PropertyApiService', () => {
     backend.expectOne((r) => r.url === '/api/properties').flush({}, { status: 403, statusText: 'Forbidden' });
 
     expect(await result).toBe(403);
+  });
+
+  describe('create', () => {
+    const request: CreatePropertyRequest = {
+      title: 'Quinta do Sol',
+      areaHectares: 12.5,
+      latitude: 38.7,
+      longitude: -9.1,
+      cropType: 'Olive',
+      description: null,
+    };
+    const created: Property = {
+      id: '7f1c0d9e-0000-4000-8000-000000000001',
+      ...request,
+      status: 'SUBMITTED',
+      createdAt: '2026-11-30T09:00:00Z',
+    };
+
+    it('POSTs exactly the given body to /api/properties and returns the created property', async () => {
+      const result = firstValueFrom(service.create(request));
+
+      const req = backend.expectOne('/api/properties');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual(request);
+      expect(Object.keys(req.request.body as object).sort()).toEqual(
+        ['areaHectares', 'cropType', 'description', 'latitude', 'longitude', 'title'],
+      );
+      req.flush(created, { status: 201, statusText: 'Created' });
+
+      expect(await result).toEqual(created);
+    });
+
+    it('sends no ownership information and adds no credentials itself', () => {
+      service.create(request).subscribe();
+
+      const req = backend.expectOne('/api/properties');
+      expect(JSON.stringify(req.request.body)).not.toMatch(/owner/i);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(created);
+    });
+
+    it('passes HTTP failures through for the caller to handle', async () => {
+      const result = firstValueFrom(service.create(request)).catch((e: { status: number }) => e.status);
+
+      backend.expectOne('/api/properties').flush({}, { status: 400, statusText: 'Bad Request' });
+
+      expect(await result).toBe(400);
+    });
   });
 });
