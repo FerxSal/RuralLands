@@ -84,6 +84,21 @@ photo bucket prefix, Bedrock invoke, nothing else. Least privilege, one role per
 5. Workflows use `permissions: id-token: write`; the build role can push to ECR and update the service, the
    frontend role can write to the SPA bucket and invalidate, the Terraform role is the only broad one.
 
+### 5.1 Workflows (`.github/workflows/`)
+
+| Workflow | Trigger | AWS role |
+|---|---|---|
+| `ci.yml` | every PR and push to main | none |
+| `terraform-plan.yml` | PR touching `infra/` | `terraform-plan` (read-only) |
+| `terraform-apply.yml` | push to main touching `infra/` | `terraform-apply`, `dev` environment |
+| `deploy-backend.yml` | push to main touching backend | `backend-deploy`, `dev` environment |
+| `deploy-frontend.yml` | push to main touching `frontend/` | `frontend-deploy`, `dev` environment |
+
+Repository **variables** (not secrets; none of these are sensitive): `AWS_ROLE_TERRAFORM_PLAN`, `AWS_ROLE_TERRAFORM_APPLY`,
+`AWS_ROLE_BACKEND_DEPLOY`, `AWS_ROLE_FRONTEND_DEPLOY` (bootstrap `role_arns` output), `TF_STATE_BUCKET`
+(bootstrap `state_bucket`), `SPA_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` (dev `spa` output), `OIDC_AUTHORITY`,
+`OIDC_CLIENT_ID` (dev `cognito` output). Create the GitHub environment `dev` with required reviewers.
+
 ## 6. Observability
 
 - Structured JSON logs with correlation IDs to CloudWatch Logs; **no personal data and no full prompts in prod**

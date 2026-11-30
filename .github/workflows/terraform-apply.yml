@@ -1,0 +1,40 @@
+name: Terraform apply
+
+on:
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/terraform-*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Never two applies at once, and never cancel one halfway.
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: dev # required reviewers gate this job; the apply role trusts only this environment
+    defaults:
+      run:
+        working-directory: infra/envs/dev
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.2"
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TERRAFORM_APPLY }}
+          aws-region: us-east-1
+
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      - run: terraform plan -input=false -out=tfplan -no-color
+      - run: terraform apply -input=false tfplan

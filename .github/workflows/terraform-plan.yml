@@ -1,0 +1,53 @@
+name: Terraform plan
+
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/terraform-*.yml"]
+
+permissions:
+  contents: read
+  id-token: write # OIDC
+
+concurrency:
+  group: terraform-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    # Fork PRs get no OIDC token and must not reach AWS.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: infra/envs/dev
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.2"
+
+      - run: terraform fmt -check -recursive ../..
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TERRAFORM_PLAN }}
+          aws-region: us-east-1
+
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      - run: terraform validate
+
+      # -lock=false: a read-only plan must not block a real apply.
+      - name: Plan
+        run: terraform plan -input=false -lock=false -no-color | tee plan.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Terraform plan (dev)'
+            echo '```'
+            tail -n 200 plan.txt 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
