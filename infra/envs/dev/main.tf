@@ -19,6 +19,13 @@ module "database" {
   skip_final_snapshot = true
 }
 
+module "cognito" {
+  source = "../../modules/cognito"
+
+  name_prefix = var.name_prefix
+  app_origins = var.app_origins
+}
+
 module "api" {
   source = "../../modules/ecs-service"
 
@@ -33,9 +40,10 @@ module "api" {
   # certificate_arn = null -> HTTP-only ALB until a custom domain + ACM cert exist
 
   environment = {
-    SPRING_PROFILES_ACTIVE = "dev"
-    SPRING_DATASOURCE_URL  = module.database.jdbc_url
-    OIDC_ISSUER_URI        = var.oidc_issuer_uri
+    SPRING_PROFILES_ACTIVE  = "dev"
+    SPRING_DATASOURCE_URL   = module.database.jdbc_url
+    OIDC_ISSUER_URI         = module.cognito.issuer_uri
+    OIDC_ALLOWED_CLIENT_IDS = module.cognito.spa_client_id
   }
 
   # RDS-managed secret is JSON {"username":...,"password":...}; select keys with the :key:: suffix.

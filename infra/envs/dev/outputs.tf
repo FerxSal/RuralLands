@@ -41,3 +41,12 @@ output "api" {
     log_group_name     = module.api.log_group_name
   }
 }
+
+output "cognito" {
+  value = {
+    user_pool_id      = module.cognito.user_pool_id
+    issuer_uri        = module.cognito.issuer_uri
+    spa_client_id     = module.cognito.spa_client_id
+    managed_login_url = module.cognito.managed_login_url
+  }
+}
