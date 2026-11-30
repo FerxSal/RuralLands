@@ -13,3 +13,9 @@ variable "app_origins" {
   type        = list(string)
   default     = ["http://localhost:4200"]
 }
+
+variable "alert_email" {
+  description = "Receives alarm notifications (confirm the SNS subscription mail). Null = no subscription."
+  type        = string
+  default     = null
+}

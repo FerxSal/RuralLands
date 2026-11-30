@@ -62,3 +62,10 @@ output "spa" {
     distribution_id = module.spa.distribution_id
   }
 }
+
+output "alarms" {
+  value = {
+    sns_topic_arn = module.monitoring.sns_topic_arn
+    alarm_names   = module.monitoring.alarm_names
+  }
+}

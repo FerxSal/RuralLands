@@ -33,3 +33,13 @@ output "execution_role_arn" {
 output "task_role_arn" {
   value = aws_iam_role.task.arn
 }
+
+output "alb_arn_suffix" {
+  description = "CloudWatch LoadBalancer dimension."
+  value       = aws_lb.this.arn_suffix
+}
+
+output "target_group_arn_suffix" {
+  description = "CloudWatch TargetGroup dimension."
+  value       = aws_lb_target_group.api.arn_suffix
+}

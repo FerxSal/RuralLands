@@ -87,3 +87,18 @@ module "api" {
   }
   secret_arns = [module.database.master_secret_arn]
 }
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name_prefix                = var.name_prefix
+  alert_email                = var.alert_email
+  alb_arn_suffix             = module.api.alb_arn_suffix
+  target_group_arn_suffix    = module.api.target_group_arn_suffix
+  ecs_cluster_name           = module.api.cluster_name
+  ecs_service_name           = module.api.service_name
+  db_instance_identifier     = module.database.identifier
+  cloudfront_distribution_id = module.spa.distribution_id
+  lambda_function_names      = [module.cognito.post_confirmation_function_name]
+  # bedrock_model_id = "..."  # set once the model is chosen to enable the Bedrock alarms
+}

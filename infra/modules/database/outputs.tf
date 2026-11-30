@@ -23,3 +23,8 @@ output "jdbc_url" {
   description = "Non-secret; inject as SPRING_DATASOURCE_URL."
   value       = "jdbc:postgresql://${aws_db_instance.this.address}:${aws_db_instance.this.port}/${aws_db_instance.this.db_name}?sslmode=require"
 }
+
+output "identifier" {
+  description = "CloudWatch DBInstanceIdentifier dimension."
+  value       = aws_db_instance.this.identifier
+}

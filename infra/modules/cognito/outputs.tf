@@ -19,3 +19,7 @@ output "spa_client_id" {
 output "managed_login_url" {
   value = "https://${aws_cognito_user_pool_domain.this.domain}.auth.${data.aws_region.current.region}.amazoncognito.com"
 }
+
+output "post_confirmation_function_name" {
+  value = aws_lambda_function.post_confirmation.function_name
+}
