@@ -41,6 +41,10 @@ resource "aws_cognito_user_pool" "this" {
     }
   }
 
+  lambda_config {
+    post_confirmation = aws_lambda_function.post_confirmation.arn
+  }
+
   admin_create_user_config {
     allow_admin_create_user_only = false
   }

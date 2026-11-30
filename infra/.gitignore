@@ -7,3 +7,5 @@ crash.log
 
 # Terraform backend config (account-specific)
 backend.hcl
+.build/
+__pycache__/
