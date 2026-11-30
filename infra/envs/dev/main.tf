@@ -19,6 +19,14 @@ module "database" {
   skip_final_snapshot = true
 }
 
+module "storage" {
+  source = "../../modules/storage"
+
+  name_prefix          = var.name_prefix
+  cors_allowed_origins = var.app_origins
+  force_destroy        = true # dev
+}
+
 module "cognito" {
   source = "../../modules/cognito"
 
@@ -36,7 +44,8 @@ module "api" {
   alb_security_group_id = module.network.alb_security_group_id
   app_security_group_id = module.network.app_security_group_id
 
-  desired_count = 1 # dev
+  desired_count     = 1 # dev
+  photos_bucket_arn = module.storage.bucket_arn
   # certificate_arn = null -> HTTP-only ALB until a custom domain + ACM cert exist
 
   environment = {
@@ -44,6 +53,7 @@ module "api" {
     SPRING_DATASOURCE_URL   = module.database.jdbc_url
     OIDC_ISSUER_URI         = module.cognito.issuer_uri
     OIDC_ALLOWED_CLIENT_IDS = module.cognito.spa_client_id
+    PHOTOS_BUCKET           = module.storage.bucket_name
   }
 
   # RDS-managed secret is JSON {"username":...,"password":...}; select keys with the :key:: suffix.

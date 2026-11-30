@@ -50,3 +50,7 @@ output "cognito" {
     managed_login_url = module.cognito.managed_login_url
   }
 }
+
+output "photos_bucket" {
+  value = module.storage.bucket_name
+}
