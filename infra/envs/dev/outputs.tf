@@ -31,3 +31,13 @@ output "database" {
     jdbc_url          = module.database.jdbc_url
   }
 }
+
+output "api" {
+  value = {
+    ecr_repository_url = module.api.ecr_repository_url
+    cluster_name       = module.api.cluster_name
+    service_name       = module.api.service_name
+    alb_dns_name       = module.api.alb_dns_name
+    log_group_name     = module.api.log_group_name
+  }
+}

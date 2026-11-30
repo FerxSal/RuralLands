@@ -18,3 +18,30 @@ module "database" {
   deletion_protection = false # dev: allow destroy
   skip_final_snapshot = true
 }
+
+module "api" {
+  source = "../../modules/ecs-service"
+
+  name_prefix           = var.name_prefix
+  vpc_id                = module.network.vpc_id
+  public_subnet_ids     = module.network.public_subnet_ids
+  private_subnet_ids    = module.network.private_subnet_ids
+  alb_security_group_id = module.network.alb_security_group_id
+  app_security_group_id = module.network.app_security_group_id
+
+  desired_count = 1 # dev
+  # certificate_arn = null -> HTTP-only ALB until a custom domain + ACM cert exist
+
+  environment = {
+    SPRING_PROFILES_ACTIVE = "dev"
+    SPRING_DATASOURCE_URL  = module.database.jdbc_url
+    OIDC_ISSUER_URI        = var.oidc_issuer_uri
+  }
+
+  # RDS-managed secret is JSON {"username":...,"password":...}; select keys with the :key:: suffix.
+  secrets = {
+    SPRING_DATASOURCE_USERNAME = "${module.database.master_secret_arn}:username::"
+    SPRING_DATASOURCE_PASSWORD = "${module.database.master_secret_arn}:password::"
+  }
+  secret_arns = [module.database.master_secret_arn]
+}
