@@ -4,3 +4,6 @@
 *.tfvars
 !*.tfvars.example
 crash.log
+
+# Terraform backend config (account-specific)
+backend.hcl
