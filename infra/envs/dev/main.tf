@@ -78,6 +78,7 @@ module "api" {
     OIDC_ISSUER_URI         = module.cognito.issuer_uri
     OIDC_ALLOWED_CLIENT_IDS = module.cognito.spa_client_id
     PHOTOS_BUCKET           = module.storage.bucket_name
+    CORS_ALLOWED_ORIGINS    = join(",", local.app_origins)
   }
 
   # RDS-managed secret is JSON {"username":...,"password":...}; select keys with the :key:: suffix.
