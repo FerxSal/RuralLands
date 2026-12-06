@@ -6,7 +6,7 @@ import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 import { AuthService } from '../../core/auth/auth.service';
 import { AiReviewPanel } from '../officer-review/ai-review-panel';
 import { DecisionPanel } from '../officer-review/decision-panel';
-import { PropertyMap } from '../officer-review/property-map';
+import { PropertyMapPanel } from '../officer-review/property-map-panel';
 import { PropertyApiService } from '../properties/property-api.service';
 import { Property, PropertyStatus } from '../properties/property.model';
 
@@ -80,7 +80,7 @@ type View =
  */
 @Component({
   selector: 'app-property-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadge, PropertyMap, AiReviewPanel, DecisionPanel],
+  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadge, PropertyMapPanel, AiReviewPanel, DecisionPanel],
   templateUrl: './property-details.html',
   styleUrl: './property-details.scss',
 })

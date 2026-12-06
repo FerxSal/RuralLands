@@ -62,8 +62,7 @@
 
     @if (hasLocation(property)) {
       <section class="panel" aria-labelledby="map-heading">
-        <h2 id="map-heading">Map</h2>
-        <app-property-map [latitude]="property.latitude" [longitude]="property.longitude" [label]="property.title" />
+        <app-property-map-panel [latitude]="property.latitude" [longitude]="property.longitude" [label]="property.title" />
       </section>
     }
 

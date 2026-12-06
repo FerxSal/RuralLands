@@ -176,7 +176,7 @@ describe('PropertyDetails', () => {
 
       await t.respond(property({ title: '<img src=x onerror=alert(1)>', description: '<b>bold</b>', cropType: '<i>x</i>' }));
 
-      expect(t.el().querySelector('img:not(.leaflet-tile)')).toBeNull(); // map tiles are the only images
+      expect(t.el().querySelector('img:not(.leaflet-tile):not(.map-tile)')).toBeNull(); // map tiles are the only images
       expect(t.el().querySelector('.description b')).toBeNull();
       expect(t.el().querySelector('dd i')).toBeNull();
       expect(t.el().querySelector('h1')?.textContent).toBe('<img src=x onerror=alert(1)>');
