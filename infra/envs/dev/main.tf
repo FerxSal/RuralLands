@@ -22,6 +22,9 @@ module "database" {
 locals {
   # Localhost for ng serve plus the deployed CloudFront URL.
   app_origins = concat(var.app_origins, [module.spa.url])
+
+  # Amazon Nova Lite: on-demand in us-east-1, no inference profile needed. Must be enabled in Bedrock model access.
+  bedrock_model_id = "amazon.nova-lite-v1:0"
 }
 
 module "spa" {
@@ -68,8 +71,9 @@ module "api" {
   alb_security_group_id = module.network.alb_security_group_id
   app_security_group_id = module.network.app_security_group_id
 
-  desired_count     = 1 # dev
-  photos_bucket_arn = module.storage.bucket_arn
+  bedrock_model_arns = ["arn:aws:bedrock:${var.aws_region}::foundation-model/${local.bedrock_model_id}"]
+  desired_count      = 1 # dev
+  photos_bucket_arn  = module.storage.bucket_arn
   # certificate_arn = null -> HTTP-only ALB until a custom domain + ACM cert exist
 
   environment = {
@@ -79,6 +83,9 @@ module "api" {
     OIDC_ALLOWED_CLIENT_IDS = module.cognito.spa_client_id
     PHOTOS_BUCKET           = module.storage.bucket_name
     CORS_ALLOWED_ORIGINS    = join(",", local.app_origins)
+    # AI review: Amazon Nova Lite through Bedrock (simple, low cost). Invoked in the task's own region.
+    SPRING_AI_MODEL_CHAT = "bedrock-converse"
+    AI_MODEL_NAME        = local.bedrock_model_id
   }
 
   # RDS-managed secret is JSON {"username":...,"password":...}; select keys with the :key:: suffix.
@@ -101,5 +108,5 @@ module "monitoring" {
   db_instance_identifier     = module.database.identifier
   cloudfront_distribution_id = module.spa.distribution_id
   lambda_function_names      = [module.cognito.post_confirmation_function_name]
-  # bedrock_model_id = "..."  # set once the model is chosen to enable the Bedrock alarms
+  bedrock_model_id           = local.bedrock_model_id
 }
