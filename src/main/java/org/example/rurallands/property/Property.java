@@ -70,15 +70,16 @@ public class Property {
     }
 
     /**
-     * The only status transition in v1: a submitted property is approved or rejected, once. Decisions are terminal.
+     * The officer's status transition: a submitted property is approved, rejected or sent back for corrections.
+     * Approval and rejection are terminal; a property awaiting corrections can still be decided.
      *
-     * @throws PropertyAlreadyDecidedException if the property is no longer SUBMITTED
+     * @throws PropertyAlreadyDecidedException if the property was already approved or rejected
      */
     public void decide(PropertyStatus outcome) {
-        if (outcome != PropertyStatus.APPROVED && outcome != PropertyStatus.REJECTED) {
-            throw new IllegalArgumentException("A decision must be APPROVED or REJECTED, not " + outcome);
+        if (outcome == PropertyStatus.SUBMITTED) {
+            throw new IllegalArgumentException("A decision must be APPROVED, REJECTED or CORRECTIONS_REQUESTED, not " + outcome);
         }
-        if (status != PropertyStatus.SUBMITTED) {
+        if (status == PropertyStatus.APPROVED || status == PropertyStatus.REJECTED) {
             throw new PropertyAlreadyDecidedException(id);
         }
         this.status = outcome;

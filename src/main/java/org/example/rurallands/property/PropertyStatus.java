@@ -4,5 +4,7 @@ package org.example.rurallands.property;
 public enum PropertyStatus {
     SUBMITTED,
     APPROVED,
-    REJECTED
+    REJECTED,
+    /** An officer asked the owner for changes; the property can still be approved or rejected afterwards. */
+    CORRECTIONS_REQUESTED
 }

@@ -49,7 +49,7 @@ class MigrationV6IT {
                 values (?, ?, 'm', 'v1', 'READY', '[]'::jsonb, 1, now())""", reviewId, submitted);
 
         // An unexpected status value makes V6 fail, and nothing is left half-applied.
-        var v6 = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
+        var v6 = Flyway.configure().dataSource(ds).locations("classpath:db/migration").target("6").load();
         assertThatThrownBy(v6::migrate).isInstanceOf(RuntimeException.class);
         assertThat(jdbc.queryForObject("select to_regclass('property_decision') is null", Boolean.class)).isTrue();
 

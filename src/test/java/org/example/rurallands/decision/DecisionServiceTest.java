@@ -72,6 +72,27 @@ class DecisionServiceTest {
     }
 
     @Test
+    void correctionRequestKeepsThePropertyOpenForALaterDecision() {
+        var p = stubProperty("alice-sub");
+
+        var r = service.decide(id, new DecisionRequest(DecisionType.CORRECTIONS_REQUESTED, "  Boundary photo is unclear  "), OFFICER);
+        assertThat(p.getStatus()).isEqualTo(PropertyStatus.CORRECTIONS_REQUESTED);
+        assertThat(r.comment()).isEqualTo("Boundary photo is unclear");
+
+        service.decide(id, new DecisionRequest(DecisionType.APPROVED, null), OFFICER);
+        assertThat(p.getStatus()).isEqualTo(PropertyStatus.APPROVED);
+    }
+
+    @Test
+    void correctionRequestWithoutEvidenceIsInvalid() {
+        var p = stubProperty("alice-sub");
+
+        assertThatThrownBy(() -> service.decide(id, new DecisionRequest(DecisionType.CORRECTIONS_REQUESTED, "short"), OFFICER))
+                .isInstanceOf(InvalidDecisionException.class);
+        assertThat(p.getStatus()).isEqualTo(PropertyStatus.SUBMITTED);
+    }
+
+    @Test
     void rejectionStoresTrimmedComment() {
         var p = stubProperty("alice-sub");
 

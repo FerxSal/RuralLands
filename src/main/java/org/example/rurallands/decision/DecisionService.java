@@ -61,7 +61,7 @@ public class DecisionService {
         return DecisionResponse.from(saved);
     }
 
-    /** Decision history, newest first (at most one entry while decisions are terminal). Officers only. */
+    /** Decision history, newest first (corrections may precede a final decision). Officers only. */
     @Transactional(readOnly = true)
     public List<DecisionResponse> history(UUID propertyId, Caller caller) {
         requireOfficer(caller);
@@ -87,9 +87,9 @@ public class DecisionService {
             throw new InvalidDecisionException("The comment must be at most " + DecisionRequest.MAX_COMMENT + " characters.");
         }
         var comment = request.normalizedComment();
-        if (request.decision() == DecisionType.REJECTED
+        if (request.decision() != DecisionType.APPROVED
                 && (comment == null || comment.length() < DecisionRequest.MIN_REJECTION_COMMENT)) {
-            throw new InvalidDecisionException("A rejection requires a comment of at least "
+            throw new InvalidDecisionException("A rejection or correction request requires evidence of at least "
                     + DecisionRequest.MIN_REJECTION_COMMENT + " characters.");
         }
         return comment;

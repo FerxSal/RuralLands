@@ -16,11 +16,11 @@ public record DecisionRequest(
     static final int MAX_COMMENT = 2000;
     static final int MIN_REJECTION_COMMENT = 10;
 
-    /** Rejection needs a real explanation (10-2000 characters, ignoring surrounding whitespace); approval comments are optional. */
+    /** Rejection and correction requests need real evidence (10-2000 characters, ignoring surrounding whitespace); approval comments are optional. */
     @JsonIgnore
-    @AssertTrue(message = "A rejection requires a comment of at least 10 characters")
+    @AssertTrue(message = "A rejection or correction request requires evidence of at least 10 characters")
     public boolean isRejectionCommentProvided() {
-        return decision != DecisionType.REJECTED || normalizedComment() != null
+        return decision == DecisionType.APPROVED || normalizedComment() != null
                 && normalizedComment().length() >= MIN_REJECTION_COMMENT;
     }
 

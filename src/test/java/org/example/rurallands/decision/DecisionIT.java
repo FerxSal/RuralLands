@@ -135,6 +135,21 @@ class DecisionIT {
     }
 
     @Test
+    void correctionsRequestedIsRecordedAndThePropertyCanStillBeApproved() throws Exception {
+        var id = registerAs(ALICE);
+
+        decide(id, OFFICER, "{\"decision\":\"CORRECTIONS_REQUESTED\",\"comment\":\"Upload a clearer boundary photo\"}", 201);
+        assertThat(statusOf(id)).isEqualTo("CORRECTIONS_REQUESTED");
+
+        decide(id, OFFICER, "{\"decision\":\"CORRECTIONS_REQUESTED\"}", 400);
+        decide(id, OFFICER, "{\"decision\":\"APPROVED\",\"comment\":\"Photo now fine\"}", 201);
+
+        assertThat(statusOf(id)).isEqualTo("APPROVED");
+        assertThat(decisionCount(id)).isEqualTo(2);
+        decide(id, OFFICER, "{\"decision\":\"CORRECTIONS_REQUESTED\",\"comment\":\"Too late for this\"}", 409);
+    }
+
+    @Test
     void officerRejectsWithAComment() throws Exception {
         var id = registerAs(ALICE);
 

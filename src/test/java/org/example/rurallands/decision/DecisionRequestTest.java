@@ -15,6 +15,13 @@ class DecisionRequestTest {
     }
 
     @Test
+    void correctionRequestNeedsEvidenceLikeRejection() {
+        assertThat(valid(DecisionType.CORRECTIONS_REQUESTED, null)).isFalse();
+        assertThat(valid(DecisionType.CORRECTIONS_REQUESTED, "123456789")).isFalse();
+        assertThat(valid(DecisionType.CORRECTIONS_REQUESTED, "Please upload a clearer boundary photo")).isTrue();
+    }
+
+    @Test
     void decisionIsRequired() {
         assertThat(valid(null, "whatever comment")).isFalse();
     }
