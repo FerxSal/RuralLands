@@ -60,6 +60,13 @@
       }
     </div>
 
+    @if (hasLocation(property)) {
+      <section class="panel" aria-labelledby="map-heading">
+        <h2 id="map-heading">Map</h2>
+        <app-property-map [latitude]="property.latitude" [longitude]="property.longitude" [label]="property.title" />
+      </section>
+    }
+
     <section class="panel" aria-labelledby="description-heading">
       <h2 id="description-heading">Description</h2>
       @if (description(property); as text) {
@@ -68,6 +75,11 @@
         <p class="muted">No description was provided.</p>
       }
     </section>
+
+    @if (isOfficer) {
+      <app-ai-review-panel [propertyId]="property.id" [areaHectares]="property.areaHectares" />
+      <app-decision-panel [propertyId]="property.id" [status]="property.status" (decided)="refresh()" />
+    }
 
     <p class="reference">Reference: <code>{{ property.id }}</code></p>
   }

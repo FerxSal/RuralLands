@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { AppRole, AuthService } from '../../core/auth/auth.service';
 import { apiErrorInterceptor } from '../../core/interceptors/api-error.interceptor';
 import { Property } from '../properties/property.model';
 import { PropertyDetails, classifyDetailsError } from './property-details';
@@ -29,9 +30,10 @@ function property(overrides: Partial<Property> = {}): Property {
   };
 }
 
-async function setup(url = `/properties/${ID}`) {
+async function setup(url = `/properties/${ID}`, roles: AppRole[] = ['LANDOWNER']) {
   TestBed.configureTestingModule({
     providers: [
+      { provide: AuthService, useValue: { roles: () => roles } },
       provideRouter(
         [{ path: 'properties/:id', component: PropertyDetails }, { path: 'dashboard', component: Stub }],
         withComponentInputBinding(),
@@ -174,7 +176,7 @@ describe('PropertyDetails', () => {
 
       await t.respond(property({ title: '<img src=x onerror=alert(1)>', description: '<b>bold</b>', cropType: '<i>x</i>' }));
 
-      expect(t.el().querySelector('img')).toBeNull();
+      expect(t.el().querySelector('img:not(.leaflet-tile)')).toBeNull(); // map tiles are the only images
       expect(t.el().querySelector('.description b')).toBeNull();
       expect(t.el().querySelector('dd i')).toBeNull();
       expect(t.el().querySelector('h1')?.textContent).toBe('<img src=x onerror=alert(1)>');
@@ -323,6 +325,27 @@ describe('PropertyDetails', () => {
 
       expect(t.el().querySelector('[role="alert"]')?.textContent).toContain('Property not found');
       t.backend.verify();
+    });
+  });
+
+  describe('officer tools', () => {
+    it('are not shown to a landowner, and no officer request is sent', async () => {
+      const t = await setup(`/properties/${ID}`, ['LANDOWNER']);
+      await t.respond(property());
+
+      expect(t.el().querySelector('app-ai-review-panel')).toBeNull();
+      expect(t.el().querySelector('app-decision-panel')).toBeNull();
+      t.backend.verify();
+    });
+
+    it('show the AI review and the decision panel to an officer', async () => {
+      const t = await setup(`/properties/${ID}`, ['OFFICER']);
+      await t.respond(property());
+
+      expect(t.el().querySelector('app-ai-review-panel')).not.toBeNull();
+      expect(t.el().querySelector('app-decision-panel')).not.toBeNull();
+      t.backend.expectOne(`/api/properties/${ID}/reviews/latest`);
+      t.backend.expectOne(`/api/properties/${ID}/decisions`);
     });
   });
 

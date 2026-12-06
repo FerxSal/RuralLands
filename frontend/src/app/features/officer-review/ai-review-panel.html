@@ -1,0 +1,117 @@
+<section class="panel" aria-labelledby="ai-heading">
+  <div class="panel__head">
+    <h2 id="ai-heading">AI review</h2>
+    <button type="button" class="button" [disabled]="running()" (click)="run()">
+      {{ review() ? 'Run again' : 'Run AI review' }}
+    </button>
+  </div>
+  <p class="muted">A suggestion to help you decide. The decision is yours.</p>
+
+  @if (running()) {
+    <p role="status" aria-busy="true">Reviewing with the AI model… this can take a few seconds.</p>
+  }
+  @if (runFailed()) {
+    <p class="error" role="alert">The AI review could not be run. Try again, or review the property manually.</p>
+  }
+
+  @if (loading()) {
+    <div class="skeleton" aria-busy="true" aria-label="Loading AI review" role="status"></div>
+  } @else if (loadFailed()) {
+    <div class="error" role="alert">
+      <p>The AI review could not be loaded.</p>
+      <button type="button" class="button button--ghost" (click)="reload()">Try again</button>
+    </div>
+  } @else if (review(); as r) {
+    <p class="meta">
+      Suggestion: <strong>{{ suggestion(r.suggestedStatus) }}</strong>
+      <span class="chip chip--{{ r.suggestedStatus.toLowerCase() }}">{{ r.suggestedStatus }}</span>
+      · model <code>{{ r.modelName }}</code> · prompt <code>{{ r.promptVersion }}</code> ·
+      <time [attr.datetime]="r.createdAt">{{ r.createdAt | date: 'medium' }}</time>
+    </p>
+
+    @if (r.warnings.length) {
+      <div class="warnings" role="note">
+        <h3>Warnings</h3>
+        <ul>
+          @for (w of r.warnings; track $index) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (r.result; as result) {
+      <h3>Extracted information</h3>
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Confidence</th></tr>
+        </thead>
+        <tbody>
+          @for (f of result.extractedFields; track f.name) {
+            <tr>
+              <th scope="row">{{ fieldLabel(f.name) }}</th>
+              <td>
+                @if (f.value !== null) {
+                  {{ f.value }}
+                } @else {
+                  <em class="missing">Not found</em>
+                }
+              </td>
+              <td>{{ f.confidence | percent: '1.0-0' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h3>Market value</h3>
+      @if (result.marketRateEstimate.amountPerHectare !== null) {
+        <dl class="facts">
+          <div>
+            <dt>Estimated rate</dt>
+            <dd>
+              {{ result.marketRateEstimate.amountPerHectare | number: '1.0-2' }}
+              {{ result.marketRateEstimate.currency }} / ha
+              ({{ result.marketRateEstimate.confidence | percent: '1.0-0' }} confidence)
+            </dd>
+          </div>
+          <div>
+            <dt>For {{ areaHectares() | number: '1.0-2' }} ha</dt>
+            <dd>
+              <strong>{{ estimatedTotal() | number: '1.0-0' }} {{ result.marketRateEstimate.currency }}</strong>
+              <span class="muted"> (estimate, not an appraisal)</span>
+            </dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="missing">No market value available: the AI found no source it could cite.</p>
+      }
+
+      @if (result.flags.length) {
+        <h3>Flags</h3>
+        <ul class="flags">
+          @for (flag of result.flags; track $index) {
+            <li>{{ flag }}</li>
+          }
+        </ul>
+      }
+
+      <h3>Sources</h3>
+      @if (result.sources.length) {
+        <ul>
+          @for (s of result.sources; track $index) {
+            <li>{{ s.title }} — <span class="ref">{{ s.reference }}</span></li>
+          }
+        </ul>
+      } @else {
+        <p class="missing">No sources cited.</p>
+      }
+
+      <h3>Uncertainty</h3>
+      <p>{{ result.uncertainty }}</p>
+    } @else {
+      <p class="missing">The AI gave no usable answer. Review this property manually.</p>
+    }
+  } @else if (!running()) {
+    <p class="muted">No AI review has been run for this property yet.</p>
+  }
+</section>

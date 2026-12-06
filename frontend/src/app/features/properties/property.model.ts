@@ -2,7 +2,7 @@
  * Mirrors the backend's `PropertyResponse` (Spring Boot, record in `property/PropertyResponse.java`).
  * `owner` is deliberately absent: the API never returns it.
  */
-export type PropertyStatus = 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+export type PropertyStatus = 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CORRECTIONS_REQUESTED';
 
 export interface Property {
   id: string;

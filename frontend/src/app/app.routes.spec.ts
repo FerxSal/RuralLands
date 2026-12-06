@@ -203,6 +203,12 @@ describe('app routes', () => {
 
         await harness.navigateByUrl(`/properties/${ID}`);
         backend.expectOne(`/api/properties/${ID}`).flush(body);
+        harness.detectChanges();
+        // Officers also load their review tools; answer those so the page can settle.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        harness.detectChanges();
+        backend.match(`/api/properties/${ID}/reviews/latest`).forEach((r) => r.flush({}, { status: 404, statusText: 'Not Found' }));
+        backend.match(`/api/properties/${ID}/decisions`).forEach((r) => r.flush([]));
         await harness.fixture.whenStable();
         harness.detectChanges();
 

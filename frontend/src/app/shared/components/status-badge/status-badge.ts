@@ -5,6 +5,7 @@ const LABELS: Record<PropertyStatus, string> = {
   SUBMITTED: 'Submitted',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
+  CORRECTIONS_REQUESTED: 'Corrections requested',
 };
 
 /** Status shown as text plus colour, never colour alone. An unknown future status is shown as received, in neutral style. */
@@ -25,6 +26,7 @@ const LABELS: Record<PropertyStatus, string> = {
     .badge--submitted { background: #fff4d6; color: #6b4200; border-color: #f0d58a; }
     .badge--approved { background: #dcf3e4; color: #14532d; border-color: #a9dcb9; }
     .badge--rejected { background: #fde2e2; color: #8a1c1c; border-color: #f2b3b3; }
+    .badge--corrections_requested { background: #e3eefb; color: #1b3f73; border-color: #aec8ea; }
     .badge--unknown { background: #eef1f0; color: var(--color-text); border-color: var(--color-border); }
   `,
 })

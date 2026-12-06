@@ -24,6 +24,7 @@ export class Sidebar {
   private readonly items: NavItem[] = [
     { label: 'Dashboard', path: '/dashboard' },
     { label: 'Register property', path: '/properties/new', role: 'LANDOWNER' },
+    { label: 'Registry office', path: '/registry-office', role: 'OFFICER' },
   ];
 
   protected readonly visibleItems = computed(() =>

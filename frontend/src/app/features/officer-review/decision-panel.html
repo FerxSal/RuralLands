@@ -1,0 +1,76 @@
+<section class="panel" aria-labelledby="decision-heading">
+  <h2 id="decision-heading">Registry decision</h2>
+
+  @if (open()) {
+    <label class="field" for="evidence">
+      Evidence
+      <span class="muted">(required to reject or request corrections, at least {{ min }} characters)</span>
+    </label>
+    <textarea
+      id="evidence"
+      rows="4"
+      [formControl]="evidence"
+      [attr.maxlength]="max"
+      [attr.aria-invalid]="needsEvidence()"
+      aria-describedby="evidence-hint"
+      placeholder="What you checked and why: documents, photo, boundaries, the AI flags you agree or disagree with…"
+    ></textarea>
+    <p id="evidence-hint" class="hint" [class.error]="needsEvidence()">
+      {{ evidence.value.trim().length }}/{{ max }}
+      @if (needsEvidence()) {
+        · Add at least {{ min }} characters of evidence to reject or request corrections.
+      }
+    </p>
+
+    <div class="actions" role="group" aria-label="Decision">
+      <button type="button" class="button flag flag--approve" [disabled]="submitting()" (click)="submit('APPROVED')">
+        Approve
+      </button>
+      <button
+        type="button"
+        class="button flag flag--corrections"
+        [disabled]="submitting()"
+        (click)="submit('CORRECTIONS_REQUESTED')"
+      >
+        Request corrections
+      </button>
+      <button
+        type="button"
+        class="button flag flag--reject"
+        [disabled]="submitting()"
+        (click)="askRejectConfirmation()"
+      >
+        Reject
+      </button>
+    </div>
+    @if (confirmingReject()) {
+      <div class="confirm" role="alertdialog" aria-labelledby="confirm-text">
+        <p id="confirm-text">Reject this property? This closes it and cannot be undone.</p>
+        <button type="button" class="button flag flag--reject" [disabled]="submitting()" (click)="submit('REJECTED')">
+          Yes, reject
+        </button>
+        <button type="button" class="button button--ghost" (click)="cancelReject()">Cancel</button>
+      </div>
+    }
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  } @else {
+    <p class="muted">This property has been decided and is closed.</p>
+  }
+
+  @if (history.hasValue() && history.value().length) {
+    <h3>History</h3>
+    <ol class="history">
+      @for (d of history.value(); track d.id) {
+        <li>
+          <strong>{{ label(d.decision) }}</strong>
+          <time [attr.datetime]="d.decidedAt">{{ d.decidedAt | date: 'medium' }}</time>
+          @if (d.comment) {
+            <p>{{ d.comment }}</p>
+          }
+        </li>
+      }
+    </ol>
+  }
+</section>

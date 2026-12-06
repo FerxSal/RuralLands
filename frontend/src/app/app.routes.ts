@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { landownerOnly } from './features/registration/landowner-only.guard';
 import { unsavedChangesGuard } from './features/registration/unsaved-changes.guard';
+import { officerOnly } from './features/officer-review/officer-only.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -26,6 +27,13 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        // Officers only (UI convenience: the API enforces it). The queue of properties awaiting an officer's review.
+        path: 'registry-office',
+        title: 'Registry office',
+        canActivate: [officerOnly],
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {

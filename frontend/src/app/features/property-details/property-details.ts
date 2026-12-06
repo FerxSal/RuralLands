@@ -3,6 +3,10 @@ import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
+import { AuthService } from '../../core/auth/auth.service';
+import { AiReviewPanel } from '../officer-review/ai-review-panel';
+import { DecisionPanel } from '../officer-review/decision-panel';
+import { PropertyMap } from '../officer-review/property-map';
 import { PropertyApiService } from '../properties/property-api.service';
 import { Property, PropertyStatus } from '../properties/property.model';
 
@@ -60,6 +64,7 @@ export function classifyDetailsError(error: unknown): DetailsErrorKind {
 
 const STATUS_NOTES: Record<PropertyStatus, string> = {
   SUBMITTED: 'Waiting for a registry officer to review it.',
+  CORRECTIONS_REQUESTED: 'A registry officer asked for corrections before deciding.',
   APPROVED: 'Approved by a registry officer.',
   REJECTED: 'Rejected by a registry officer.',
 };
@@ -75,12 +80,15 @@ type View =
  */
 @Component({
   selector: 'app-property-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadge],
+  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadge, PropertyMap, AiReviewPanel, DecisionPanel],
   templateUrl: './property-details.html',
   styleUrl: './property-details.scss',
 })
 export class PropertyDetails {
   private readonly api = inject(PropertyApiService);
+
+  /** Shows the officer tools. A convenience: the API refuses reviews and decisions to anyone else. */
+  protected readonly isOfficer = inject(AuthService).roles().includes('OFFICER');
 
   /** From the route (`/properties/:id`), bound by the router (`withComponentInputBinding`). */
   readonly id = input.required<string>();
@@ -118,6 +126,11 @@ export class PropertyDetails {
 
   protected hasLocation(property: Property): boolean {
     return Number.isFinite(property.latitude) && Number.isFinite(property.longitude);
+  }
+
+  /** After an officer decision the status changed; fetch the property again. */
+  protected refresh(): void {
+    this.property.reload();
   }
 
   protected retry(): void {

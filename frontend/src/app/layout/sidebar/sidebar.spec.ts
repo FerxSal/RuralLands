@@ -24,11 +24,12 @@ describe('Sidebar', () => {
 
   const dashboard = { label: 'Dashboard', href: '/dashboard' };
   const register = { label: 'Register property', href: '/properties/new' };
+  const office = { label: 'Registry office', href: '/registry-office' };
 
   it.each([
     [['LANDOWNER'] as AppRole[], [dashboard, register]],
-    [['LANDOWNER', 'OFFICER'] as AppRole[], [dashboard, register]],
-    [['OFFICER'] as AppRole[], [dashboard]],
+    [['LANDOWNER', 'OFFICER'] as AppRole[], [dashboard, register, office]],
+    [['OFFICER'] as AppRole[], [dashboard, office]],
     [[] as AppRole[], [dashboard]],
   ])('roles %j see %j', (userRoles, expected) => {
     roles.set(userRoles);
@@ -40,12 +41,13 @@ describe('Sidebar', () => {
     roles.set(['OFFICER']);
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
-    const count = () => (fixture.nativeElement as HTMLElement).querySelectorAll('nav a').length;
-    expect(count()).toBe(1);
+    const labels = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    expect(labels()).toEqual(['Dashboard', 'Registry office']);
 
     roles.set(['LANDOWNER']);
     fixture.detectChanges();
 
-    expect(count()).toBe(2);
+    expect(labels()).toEqual(['Dashboard', 'Register property']);
   });
 });
