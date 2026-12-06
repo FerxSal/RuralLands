@@ -61,6 +61,13 @@ jobs:
             core.info(`Audience: ${JSON.stringify(payload.aud)}`);
             core.info(`Subject: ${payload.sub}`);
 
+      - name: Verify AWS role configuration
+        env:
+          ROLE_ARN: ${{ vars.AWS_ROLE_FRONTEND_DEPLOY }}
+        run: |
+          echo "AWS role configured: $ROLE_ARN"
+          test "$ROLE_ARN" = "arn:aws:iam::881490130721:role/rurallands-dev-gha-frontend-deploy"      
+
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_ROLE_FRONTEND_DEPLOY }}
