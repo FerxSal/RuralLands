@@ -52,6 +52,8 @@ class SecurityConfig {
                         .requestMatchers("/actuator/**").denyAll()
                         // Registering is landowner-only; officers review and decide, they do not register.
                         .requestMatchers(HttpMethod.POST, "/api/properties").hasRole("LANDOWNER")
+                        // Editing is landowner-only too; the service also checks the caller owns the property.
+                        .requestMatchers(HttpMethod.PUT, "/api/properties/*").hasRole("LANDOWNER")
                         // AI reviews are a briefing for the registry officer: officers only.
                         .requestMatchers("/api/properties/*/reviews", "/api/properties/*/reviews/**").hasRole("OFFICER")
                         // Decisions are made by registry officers only (conflict of interest is checked in the service).
@@ -102,7 +104,7 @@ class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(SecurityProperties props) {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(props.cors().allowedOrigins());
-        cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         cors.setAllowCredentials(false);
         cors.setMaxAge(Duration.ofHours(1));

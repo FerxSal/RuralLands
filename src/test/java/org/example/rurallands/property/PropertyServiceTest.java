@@ -116,4 +116,53 @@ class PropertyServiceTest {
         assertThatThrownBy(() -> service.list(PageRequest.of(0, 5), NO_ROLE)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.get(UUID.randomUUID(), NO_ROLE)).isInstanceOf(AccessDeniedException.class);
     }
+
+    private static UpdatePropertyRequest update() {
+        return new UpdatePropertyRequest(new BigDecimal("20.00"), 40.1, -8.2, " Vine ");
+    }
+
+    @Test
+    void ownerUpdatesFactsAndPropertyGoesBackToSubmitted() {
+        var id = UUID.randomUUID();
+        var existing = property("landowner-sub");
+        existing.decide(PropertyStatus.CORRECTIONS_REQUESTED);
+        when(repository.findByIdAndOwnerId(id, "landowner-sub")).thenReturn(Optional.of(existing));
+
+        var response = service.update(id, update(), LANDOWNER);
+
+        assertThat(response.cropType()).isEqualTo("Vine");
+        assertThat(response.areaHectares()).isEqualByComparingTo("20.00");
+        assertThat(response.latitude()).isEqualTo(40.1);
+        assertThat(response.longitude()).isEqualTo(-8.2);
+        assertThat(response.status()).isEqualTo(PropertyStatus.SUBMITTED);
+    }
+
+    @Test
+    void updateOfSomeoneElsesOrMissingPropertyIsNotFound() {
+        var id = UUID.randomUUID();
+        when(repository.findByIdAndOwnerId(id, "landowner-sub")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(id, update(), LANDOWNER)).isInstanceOf(PropertyNotFoundException.class);
+    }
+
+    @Test
+    void officersAndRolelessCallersCannotUpdate() {
+        var id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.update(id, update(), OFFICER)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.update(id, update(), NO_ROLE)).isInstanceOf(AccessDeniedException.class);
+        verify(repository, never()).findByIdAndOwnerId(any(), any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = PropertyStatus.class, names = {"APPROVED", "REJECTED"})
+    void decidedPropertiesCannotBeUpdated(PropertyStatus decided) {
+        var id = UUID.randomUUID();
+        var existing = property("landowner-sub");
+        existing.decide(decided);
+        when(repository.findByIdAndOwnerId(id, "landowner-sub")).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.update(id, update(), LANDOWNER)).isInstanceOf(PropertyNotEditableException.class);
+        assertThat(existing.getCropType()).isEqualTo("Olive");
+    }
 }

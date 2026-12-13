@@ -86,6 +86,23 @@ public class Property {
         this.updatedAt = Instant.now();
     }
 
+    /**
+     * The owner corrects the facts of a property that is still open (submitted, or sent back for corrections). The edit
+     * puts it back to SUBMITTED so an officer reviews the new values.
+     *
+     * @throws PropertyNotEditableException if the property was already approved or rejected
+     */
+    public void update(BigDecimal areaHectares, Point location, String cropType) {
+        if (status == PropertyStatus.APPROVED || status == PropertyStatus.REJECTED) {
+            throw new PropertyNotEditableException(id);
+        }
+        this.areaHectares = areaHectares;
+        this.location = location;
+        this.cropType = cropType;
+        this.status = PropertyStatus.SUBMITTED;
+        this.updatedAt = Instant.now();
+    }
+
     public UUID getId() { return id; }
     public String getOwnerId() { return ownerId; }
     public String getTitle() { return title; }

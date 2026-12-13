@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,5 +48,27 @@ class PropertyControllerTest {
         mvc.perform(get("/api/properties/" + id).with(LANDOWNER))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void invalidUpdateReturns400() throws Exception {
+        mvc.perform(put("/api/properties/" + UUID.randomUUID()).with(csrf()).with(LANDOWNER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"areaHectares":0,"latitude":95,"longitude":0,"cropType":""}"""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updatingADecidedPropertyReturns409() throws Exception {
+        var id = UUID.randomUUID();
+        when(service.update(eq(id), any(), any())).thenThrow(new PropertyNotEditableException(id));
+
+        mvc.perform(put("/api/properties/" + id).with(csrf()).with(LANDOWNER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"areaHectares":2,"latitude":38,"longitude":-9,"cropType":"Olive"}"""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
     }
 }

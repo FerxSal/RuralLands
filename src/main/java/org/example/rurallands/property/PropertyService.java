@@ -36,6 +36,19 @@ public class PropertyService {
         return PropertyResponse.from(repository.save(property));
     }
 
+    /** Updates area, location and crop type. Only the owning landowner may; anyone else gets the same 404 as a missing id. */
+    @Transactional
+    public PropertyResponse update(UUID id, UpdatePropertyRequest request, Caller caller) {
+        if (!caller.landowner()) {
+            throw new AccessDeniedException("Only landowners can edit properties.");
+        }
+        var property = repository.findByIdAndOwnerId(id, caller.subject())
+                .orElseThrow(() -> new PropertyNotFoundException(id));
+        property.update(request.areaHectares(), GEOMETRY.createPoint(new Coordinate(request.longitude(), request.latitude())),
+                request.cropType().strip());
+        return PropertyResponse.from(property);
+    }
+
     @Transactional(readOnly = true)
     public PropertyResponse get(UUID id, Caller caller) {
         // Same 404 for "missing", "someone else's" and "legacy without owner": existence is not revealed.

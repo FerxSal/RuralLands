@@ -2,6 +2,7 @@ package org.example.rurallands.common;
 
 import org.example.rurallands.decision.InvalidDecisionException;
 import org.example.rurallands.property.PropertyAlreadyDecidedException;
+import org.example.rurallands.property.PropertyNotEditableException;
 import org.example.rurallands.property.PropertyNotFoundException;
 import org.example.rurallands.review.ReviewNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(PropertyAlreadyDecidedException.class)
     ProblemDetail alreadyDecided(PropertyAlreadyDecidedException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(PropertyNotEditableException.class)
+    ProblemDetail notEditable(PropertyNotEditableException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 

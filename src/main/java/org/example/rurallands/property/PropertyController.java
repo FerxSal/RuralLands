@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +35,12 @@ public class PropertyController {
     @GetMapping("/{id}")
     public PropertyResponse get(@PathVariable UUID id, Authentication authentication) {
         return service.get(id, Caller.from(authentication));
+    }
+
+    @PutMapping("/{id}")
+    public PropertyResponse update(@PathVariable UUID id, @Valid @RequestBody UpdatePropertyRequest request,
+                                   Authentication authentication) {
+        return service.update(id, request, Caller.from(authentication));
     }
 
     @GetMapping
