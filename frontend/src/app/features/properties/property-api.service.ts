@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/config/api-config';
-import { CreatePropertyRequest, Page, Property } from './property.model';
+import { CreatePropertyRequest, Page, Property, UpdatePropertyRequest } from './property.model';
 
 export interface PropertyPageRequest {
   /** Zero-based, as the backend expects. */
@@ -42,5 +42,13 @@ export class PropertyApiService {
    */
   create(request: CreatePropertyRequest): Observable<Property> {
     return this.http.post<Property>(`${this.apiBase}/properties`, request);
+  }
+
+  /**
+   * `PUT /api/properties/{id}` (the owning landowner only, while the property is not approved or rejected). A successful edit
+   * sends the property back to SUBMITTED for review. Idempotent: repeating it stores the same values.
+   */
+  update(id: string, request: UpdatePropertyRequest): Observable<Property> {
+    return this.http.put<Property>(`${this.apiBase}/properties/${encodeURIComponent(id)}`, request);
   }
 }

@@ -32,6 +32,14 @@ export interface CreatePropertyRequest {
   description: string | null;
 }
 
+/** Body of `PUT /api/properties/{id}` (backend `UpdatePropertyRequest`): the Overview and Location facts. */
+export interface UpdatePropertyRequest {
+  areaHectares: number;
+  latitude: number;
+  longitude: number;
+  cropType: string;
+}
+
 /**
  * The parts of Spring Data's `Page` JSON that the UI relies on. The server sends more (`pageable`, `sort`, `first`,
  * `last`, ...) but Spring documents that raw shape as unstable, so nothing else is read.

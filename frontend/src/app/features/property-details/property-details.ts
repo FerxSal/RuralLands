@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 import { AuthService } from '../../core/auth/auth.service';
@@ -8,6 +9,7 @@ import { AiReviewPanel } from '../officer-review/ai-review-panel';
 import { DecisionPanel } from '../officer-review/decision-panel';
 import { PropertyMapPanel } from '../officer-review/property-map-panel';
 import { PropertyApiService } from '../properties/property-api.service';
+import { LIMITS, greaterThan, maxDecimals, notBlank } from '../registration/registration-validators';
 import { Property, PropertyStatus } from '../properties/property.model';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,6 +64,28 @@ export function classifyDetailsError(error: unknown): DetailsErrorKind {
   return 'unexpected';
 }
 
+type SaveErrorKind = 'rejected' | 'locked' | 'notFound' | 'session' | 'network' | 'unexpected';
+
+const SAVE_ERRORS: Record<SaveErrorKind, string> = {
+  rejected: 'The server rejected some of the values. Please review them and try again.',
+  locked: 'This property was already approved or rejected, so it can no longer be edited.',
+  notFound: 'Property not found. It may have been removed, or you may not have access to it.',
+  session: "Your session has ended. You'll be asked to sign in again.",
+  network: "We can't reach the server. Check your connection and try again.",
+  unexpected: 'Something went wrong while saving. Please try again.',
+};
+
+/** Which kind of failure is this? Reads the HTTP status of the error the API layer raised. */
+export function classifySaveError(error: unknown): SaveErrorKind {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 400) return 'rejected';
+  if (status === 401) return 'session'; // the HTTP interceptors already refresh or sign in again
+  if (status === 404) return 'notFound';
+  if (status === 409) return 'locked';
+  if (status === 0) return 'network';
+  return 'unexpected';
+}
+
 const STATUS_NOTES: Record<PropertyStatus, string> = {
   SUBMITTED: 'Waiting for a registry officer to review it.',
   CORRECTIONS_REQUESTED: 'A registry officer asked for corrections before deciding.',
@@ -80,15 +104,44 @@ type View =
  */
 @Component({
   selector: 'app-property-details',
-  imports: [DatePipe, DecimalPipe, RouterLink, StatusBadge, PropertyMapPanel, AiReviewPanel, DecisionPanel],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, StatusBadge, PropertyMapPanel, AiReviewPanel, DecisionPanel],
   templateUrl: './property-details.html',
   styleUrl: './property-details.scss',
 })
 export class PropertyDetails {
   private readonly api = inject(PropertyApiService);
+  private readonly fb = inject(NonNullableFormBuilder);
 
   /** Shows the officer tools. A convenience: the API refuses reviews and decisions to anyone else. */
-  protected readonly isOfficer = inject(AuthService).roles().includes('OFFICER');
+  private readonly roles = inject(AuthService).roles();
+  protected readonly isOfficer = this.roles.includes('OFFICER');
+  /** Shows the Update button. A convenience: the API only lets the owning landowner edit, and only while still open. */
+  private readonly isLandowner = this.roles.includes('LANDOWNER');
+
+  protected readonly limits = LIMITS;
+  protected readonly editing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+
+  protected readonly form = this.fb.group({
+    cropType: ['', [notBlank, Validators.maxLength(LIMITS.cropTypeMax)]],
+    areaHectares: this.fb.control<number | null>(null, [
+      Validators.required,
+      greaterThan(0),
+      Validators.max(LIMITS.areaMax),
+      maxDecimals(LIMITS.areaDecimals),
+    ]),
+    latitude: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(-LIMITS.latitudeMax),
+      Validators.max(LIMITS.latitudeMax),
+    ]),
+    longitude: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(-LIMITS.longitudeMax),
+      Validators.max(LIMITS.longitudeMax),
+    ]),
+  });
 
   /** From the route (`/properties/:id`), bound by the router (`withComponentInputBinding`). */
   readonly id = input.required<string>();
@@ -135,5 +188,52 @@ export class PropertyDetails {
 
   protected retry(): void {
     this.property.reload();
+  }
+
+  protected canEdit(property: Property): boolean {
+    return this.isLandowner && (property.status === 'SUBMITTED' || property.status === 'CORRECTIONS_REQUESTED');
+  }
+
+  protected startEdit(property: Property): void {
+    this.form.reset({
+      cropType: property.cropType,
+      areaHectares: property.areaHectares,
+      latitude: Number.isFinite(property.latitude) ? property.latitude : null,
+      longitude: Number.isFinite(property.longitude) ? property.longitude : null,
+    });
+    this.saveError.set(null);
+    this.editing.set(true);
+  }
+
+  protected cancelEdit(): void {
+    if (this.saving()) return;
+    this.editing.set(false);
+  }
+
+  protected save(property: Property): void {
+    if (this.saving()) return; // one request at a time
+    this.saveError.set(null);
+    const { cropType, areaHectares, latitude, longitude } = this.form.getRawValue();
+    if (this.form.invalid || areaHectares === null || latitude === null || longitude === null) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.saving.set(true);
+    this.api.update(property.id, { cropType: cropType.trim(), areaHectares, latitude, longitude }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.editing.set(false);
+        this.property.reload(); // the status goes back to SUBMITTED, so show what the server now holds
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.saveError.set(SAVE_ERRORS[classifySaveError(error)]);
+      },
+    });
+  }
+
+  protected invalid(name: 'cropType' | 'areaHectares' | 'latitude' | 'longitude'): boolean {
+    const control = this.form.controls[name];
+    return control.invalid && control.touched;
   }
 }

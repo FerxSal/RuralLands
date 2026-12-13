@@ -24,41 +24,96 @@
 
     <p class="details__status-note">{{ statusNote(property.status) }}</p>
 
-    <div class="details__panels">
-      <section class="panel" aria-labelledby="overview-heading">
-        <h2 id="overview-heading">Overview</h2>
-        <dl class="facts">
-          <div>
-            <dt>Crop type</dt>
-            <dd>{{ property.cropType }}</dd>
-          </div>
-          <div>
-            <dt>Area</dt>
-            <dd>{{ property.areaHectares | number: '1.0-2' }} ha</dd>
-          </div>
-          <div>
-            <dt>Registered</dt>
-            <dd><time [attr.datetime]="property.createdAt">{{ property.createdAt | date: 'medium' }}</time></dd>
-          </div>
-        </dl>
-      </section>
+    @if (canEdit(property) && !editing()) {
+      <div class="details__actions">
+        <button type="button" class="button" (click)="startEdit(property)">Update</button>
+      </div>
+    }
 
-      @if (hasLocation(property)) {
+    @if (editing()) {
+      <form class="details__panels" [formGroup]="form" (ngSubmit)="save(property)" novalidate>
+        <section class="panel" aria-labelledby="overview-heading">
+          <h2 id="overview-heading">Overview</h2>
+          <div class="field">
+            <label for="cropType">Crop type</label>
+            <input id="cropType" type="text" formControlName="cropType" [attr.aria-invalid]="invalid('cropType')" />
+            @if (invalid('cropType')) {
+              <p class="field__error" id="cropType-error">Crop type is required (at most {{ limits.cropTypeMax }} characters).</p>
+            }
+          </div>
+          <div class="field">
+            <label for="areaHectares">Area (hectares)</label>
+            <input id="areaHectares" type="number" step="any" formControlName="areaHectares" [attr.aria-invalid]="invalid('areaHectares')" />
+            @if (invalid('areaHectares')) {
+              <p class="field__error" id="areaHectares-error">Area must be greater than 0, at most 1,000,000, with at most 2 decimals.</p>
+            }
+          </div>
+        </section>
+
         <section class="panel" aria-labelledby="location-heading">
           <h2 id="location-heading">Location</h2>
+          <div class="field">
+            <label for="latitude">Latitude</label>
+            <input id="latitude" type="number" step="any" formControlName="latitude" [attr.aria-invalid]="invalid('latitude')" />
+            @if (invalid('latitude')) {
+              <p class="field__error" id="latitude-error">Latitude must be between -90 and 90.</p>
+            }
+          </div>
+          <div class="field">
+            <label for="longitude">Longitude</label>
+            <input id="longitude" type="number" step="any" formControlName="longitude" [attr.aria-invalid]="invalid('longitude')" />
+            @if (invalid('longitude')) {
+              <p class="field__error" id="longitude-error">Longitude must be between -180 and 180.</p>
+            }
+          </div>
+        </section>
+
+        <div class="details__actions details__actions--full">
+          <button type="submit" class="button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+          <button type="button" class="button button--secondary" [disabled]="saving()" (click)="cancelEdit()">Cancel</button>
+          <p class="field__note">Saving sends the property back for review.</p>
+        </div>
+        @if (saveError(); as message) {
+          <p class="field__error details__actions--full" role="alert">{{ message }}</p>
+        }
+      </form>
+    } @else {
+      <div class="details__panels">
+        <section class="panel" aria-labelledby="overview-heading">
+          <h2 id="overview-heading">Overview</h2>
           <dl class="facts">
             <div>
-              <dt>Latitude</dt>
-              <dd>{{ property.latitude | number: '1.4-6' }}</dd>
+              <dt>Crop type</dt>
+              <dd>{{ property.cropType }}</dd>
             </div>
             <div>
-              <dt>Longitude</dt>
-              <dd>{{ property.longitude | number: '1.4-6' }}</dd>
+              <dt>Area</dt>
+              <dd>{{ property.areaHectares | number: '1.0-2' }} ha</dd>
+            </div>
+            <div>
+              <dt>Registered</dt>
+              <dd><time [attr.datetime]="property.createdAt">{{ property.createdAt | date: 'medium' }}</time></dd>
             </div>
           </dl>
         </section>
-      }
-    </div>
+
+        @if (hasLocation(property)) {
+          <section class="panel" aria-labelledby="location-heading">
+            <h2 id="location-heading">Location</h2>
+            <dl class="facts">
+              <div>
+                <dt>Latitude</dt>
+                <dd>{{ property.latitude | number: '1.4-6' }}</dd>
+              </div>
+              <div>
+                <dt>Longitude</dt>
+                <dd>{{ property.longitude | number: '1.4-6' }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+      </div>
+    }
 
     @if (hasLocation(property)) {
       <section class="panel" aria-labelledby="map-heading">

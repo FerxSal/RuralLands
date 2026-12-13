@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AppRole, AuthService } from '../../core/auth/auth.service';
 import { apiErrorInterceptor } from '../../core/interceptors/api-error.interceptor';
 import { Property } from '../properties/property.model';
-import { PropertyDetails, classifyDetailsError } from './property-details';
+import { PropertyDetails, classifyDetailsError, classifySaveError } from './property-details';
 
 @Component({ template: '' })
 class Stub {}
@@ -346,6 +346,126 @@ describe('PropertyDetails', () => {
       expect(t.el().querySelector('app-decision-panel')).not.toBeNull();
       t.backend.expectOne(`/api/properties/${ID}/reviews/latest`);
       t.backend.expectOne(`/api/properties/${ID}/decisions`);
+    });
+  });
+
+  describe('updating', () => {
+    const type = async (t: Awaited<ReturnType<typeof setup>>, id: string, value: string) => {
+      const input = t.el().querySelector<HTMLInputElement>(`#${id}`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      await t.settle();
+    };
+
+    it.each([['SUBMITTED'], ['CORRECTIONS_REQUESTED']] as const)('shows Update to a landowner for a %s property', async (status) => {
+      const t = await setup();
+      await t.respond(property({ status }));
+
+      expect(t.button('Update')).toBeDefined();
+    });
+
+    it.each([['APPROVED'], ['REJECTED']] as const)('hides Update once the property is %s', async (status) => {
+      const t = await setup();
+      await t.respond(property({ status }));
+
+      expect(t.button('Update')).toBeUndefined();
+    });
+
+    it('hides Update from officers', async () => {
+      const t = await setup(`/properties/${ID}`, ['OFFICER']);
+      await t.respond(property());
+      t.backend.match(() => true);
+
+      expect(t.button('Update')).toBeUndefined();
+    });
+
+    it('turns the Overview and Location panels into a form prefilled with the current values', async () => {
+      const t = await setup();
+      await t.respond(property());
+
+      t.button('Update')?.click();
+      await t.settle();
+
+      const value = (id: string) => (t.el().querySelector(`#${id}`) as HTMLInputElement).value;
+      expect([value('cropType'), value('areaHectares'), value('latitude'), value('longitude')]).toEqual([
+        'Olive', '12.5', '38.123456', '-9.1',
+      ]);
+    });
+
+    it('cancel leaves edit mode without sending anything', async () => {
+      const t = await setup();
+      await t.respond(property());
+      t.button('Update')?.click();
+      await t.settle();
+
+      t.button('Cancel')?.click();
+      await t.settle();
+
+      expect(t.el().querySelector('form')).toBeNull();
+      expect(t.facts()['Crop type']).toBe('Olive');
+      t.backend.verify();
+    });
+
+    it('does not send invalid values', async () => {
+      const t = await setup();
+      await t.respond(property());
+      t.button('Update')?.click();
+      await t.settle();
+      await type(t, 'latitude', '95');
+
+      t.button('Save changes')?.click();
+      await t.settle();
+
+      expect(t.text()).toContain('Latitude must be between -90 and 90.');
+      t.backend.verify();
+    });
+
+    it('saves with PUT, then reloads the property', async () => {
+      const t = await setup();
+      await t.respond(property());
+      t.button('Update')?.click();
+      await t.settle();
+      await type(t, 'cropType', '  Vine ');
+      await type(t, 'areaHectares', '20');
+
+      t.button('Save changes')?.click();
+      await t.settle();
+
+      const put = t.backend.expectOne((r) => r.method === 'PUT' && r.url === `/api/properties/${ID}`);
+      expect(put.request.body).toEqual({ cropType: 'Vine', areaHectares: 20, latitude: 38.123456, longitude: -9.1 });
+      put.flush(property({ cropType: 'Vine', areaHectares: 20 }));
+      await t.settle();
+      await t.respond(property({ cropType: 'Vine', areaHectares: 20 }));
+
+      expect(t.el().querySelector('form')).toBeNull();
+      expect(t.facts()['Crop type']).toBe('Vine');
+    });
+
+    it('stays in the form and explains when the property was already decided', async () => {
+      const t = await setup();
+      await t.respond(property());
+      t.button('Update')?.click();
+      await t.settle();
+
+      t.button('Save changes')?.click();
+      await t.settle();
+      t.backend
+        .expectOne((r) => r.method === 'PUT')
+        .flush({ title: 'x', status: 409, detail: 'internal' }, { status: 409, statusText: 'Conflict' });
+      await t.settle();
+
+      expect(t.el().querySelector('form')).not.toBeNull();
+      expect(t.text()).toContain('already approved or rejected');
+      expect(t.text()).not.toContain('internal');
+    });
+
+    it('classifySaveError maps statuses to kinds', () => {
+      expect(classifySaveError({ status: 400 })).toBe('rejected');
+      expect(classifySaveError({ status: 404 })).toBe('notFound');
+      expect(classifySaveError({ status: 409 })).toBe('locked');
+      expect(classifySaveError({ status: 0 })).toBe('network');
+      expect(classifySaveError(new Error('bug'))).toBe('unexpected');
     });
   });
 
