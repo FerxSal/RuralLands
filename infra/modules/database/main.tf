@@ -10,8 +10,9 @@ resource "aws_db_parameter_group" "this" {
   description = "RuralLands PostgreSQL parameters"
 
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
   }
   parameter {
     name  = "log_min_duration_statement"
@@ -65,4 +66,23 @@ resource "aws_db_instance" "this" {
   }
 
   tags = { Name = "${var.name_prefix}-postgres" }
+}
+# --- RDS CloudWatch log retention ------------------------------------------------------------------------------
+
+resource "aws_cloudwatch_log_group" "postgresql" {
+  name              = "/aws/rds/instance/${aws_db_instance.this.identifier}/postgresql"
+  retention_in_days = 30
+
+  tags = {
+    Name = "${var.name_prefix}-postgresql-logs"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "upgrade" {
+  name              = "/aws/rds/instance/${aws_db_instance.this.identifier}/upgrade"
+  retention_in_days = 30
+
+  tags = {
+    Name = "${var.name_prefix}-postgresql-upgrade-logs"
+  }
 }
