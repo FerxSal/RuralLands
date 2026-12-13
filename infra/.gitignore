@@ -9,3 +9,8 @@ crash.log
 backend.hcl
 .build/
 __pycache__/
+
+# Terraform plan files and plan output (generated)
+*.tfplan
+terraform-plan.log
+*-plan-review.txt

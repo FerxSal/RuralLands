@@ -39,3 +39,6 @@ build/
 .DS_Store
 ### Local secrets ###
 .env
+
+# Playwright MCP session artifacts
+.playwright-mcp/
