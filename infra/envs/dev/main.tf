@@ -42,7 +42,7 @@ module "spa" {
   ]
   extra_img_src = [
     "https://*.s3.${var.aws_region}.amazonaws.com",
-    "https://*.tile.openstreetmap.org", # Leaflet tiles; change with the tile provider
+    "https://tile.openstreetmap.org", # Leaflet tiles (must match environment.map.tileUrl); change with the tile provider
   ]
 }
 
