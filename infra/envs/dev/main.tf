@@ -71,6 +71,7 @@ module "api" {
   alb_security_group_id = module.network.alb_security_group_id
   app_security_group_id = module.network.app_security_group_id
 
+  image_tag          = "6ad3f043af9a"
   bedrock_model_arns = ["arn:aws:bedrock:${var.aws_region}::foundation-model/${local.bedrock_model_id}"]
   desired_count      = 1 # dev
   photos_bucket_arn  = module.storage.bucket_arn

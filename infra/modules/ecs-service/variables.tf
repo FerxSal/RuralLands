@@ -91,5 +91,5 @@ variable "photos_bucket_arn" {
 variable "bedrock_model_arns" {
   description = "Foundation model / inference profile ARNs the task may invoke."
   type        = list(string)
-  default     = ["*"]
+  default     = []
 }
