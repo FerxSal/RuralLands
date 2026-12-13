@@ -25,19 +25,10 @@ resource "aws_security_group" "db" {
 }
 
 # ALB
-resource "aws_vpc_security_group_ingress_rule" "alb_https" {
-  security_group_id = aws_security_group.alb.id
-  description       = "HTTPS from the internet"
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-}
-
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP, redirected to HTTPS by the listener"
-  cidr_ipv4         = "0.0.0.0/0"
+  description       = "HTTP from CloudFront origin-facing servers only"
+  prefix_list_id    = "pl-3b927c52"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
